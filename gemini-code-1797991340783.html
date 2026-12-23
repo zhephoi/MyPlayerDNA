@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Player DNA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <style>
+    :root {
+      --bg-base: #080612;
+      --bg-panel: rgba(20, 10, 42, 0.84);
+      --accent-purple: #A020F0;
+      --accent-violet: #762BFF;
+      --accent-magenta: #E34DFF;
+      --accent-gold: #FFC928;
+      --text-primary: #FFFFFF;
+      --text-muted: #C4B5E8;
+      --text-dim: #8D7BB8;
+      --border-panel: rgba(185, 92, 255, 0.42);
+      --glow-purple: 0 0 32px rgba(160, 32, 240, 0.42);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 22% 14%, rgba(160, 32, 240, 0.34), transparent 42%),
+        radial-gradient(circle at 82% 12%, rgba(118, 43, 255, 0.28), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(227, 77, 255, 0.16), transparent 50%),
+        var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .display { font-family: 'Chakra Petch', 'Inter', sans-serif; }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 18px 60px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .share-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(24, 12, 50, 0.9);
+      border: 1px solid rgba(196, 120, 255, 0.45);
+      color: #fff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .share-pill:hover { border-color: var(--accent-magenta); box-shadow: var(--glow-purple); }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .intro-box { max-width: 740px; margin: 36px auto 0; text-align: center; padding: 44px 28px; }
+    .eyebrow {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #D89CFF;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .intro-box h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); margin-bottom: 14px; }
+    .intro-box p { color: var(--text-muted); max-width: 540px; margin: 0 auto 28px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 0.86rem;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+      cursor: pointer; transition: 0.18s ease; text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent-purple), var(--accent-violet)); color: #fff; box-shadow: var(--glow-purple); }
+    .btn-secondary { background: rgba(16, 9, 31, 0.9); border-color: var(--border-panel); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #FFC928, #F59E0B); color: #120B24; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .quiz-box { max-width: 780px; margin: 0 auto; }
+    .progress-track { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 10px 0 22px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-violet), var(--accent-magenta)); transition: width 0.25s ease; }
+    .question-title { font-size: clamp(1.25rem, 2.6vw, 1.7rem); margin-bottom: 18px; }
+    .options { display: grid; gap: 11px; margin-bottom: 22px; }
+    .option-btn {
+      width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px;
+      background: rgba(14, 7, 29, 0.85); border: 1px solid rgba(160, 32, 240, 0.3);
+      color: #fff; cursor: pointer; display: flex; gap: 12px; align-items: center;
+    }
+    .option-btn:hover, .option-btn.selected { border-color: var(--accent-magenta); background: rgba(160, 32, 240, 0.22); }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
+      background: rgba(255,255,255,0.08); font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 0.8rem;
+    }
+    .option-btn.selected .option-key { background: var(--accent-magenta); color: #080612; }
+    .quiz-nav { display: flex; justify-content: space-between; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .toolbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .seg { display: inline-flex; background: rgba(15, 8, 32, 0.9); border: 1px solid var(--border-panel); border-radius: 10px; padding: 3px; }
+    .seg button {
+      background: transparent; border: 0; color: var(--text-muted); padding: 7px 14px;
+      border-radius: 7px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+    }
+    .seg button.active { background: var(--accent-purple); color: #fff; }
+    .gender-seg button.active { background: linear-gradient(135deg, var(--accent-magenta), var(--accent-violet)); color: #fff; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .dna-card {
+      background:
+        radial-gradient(circle at 46% 32%, rgba(160, 32, 240, 0.34), transparent 46%),
+        linear-gradient(180deg, #160A33 0%, #0B061B 100%);
+      border: 1.5px solid rgba(198, 108, 255, 0.55);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), inset 0 0 40px rgba(160, 32, 240, 0.14);
+    }
+
+    .hero-panel {
+      display: grid;
+      grid-template-columns: 0.95fr 1fr 1.15fr;
+      gap: 18px;
+      align-items: center;
+      background: rgba(18, 8, 42, 0.72);
+      border: 1px solid rgba(180, 95, 255, 0.35);
+      border-radius: 20px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-copy { position: relative; z-index: 2; }
+    .hero-archetype {
+      font-size: clamp(2rem, 3.8vw, 2.95rem);
+      line-height: 0.98;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .hero-archetype span { display: block; font-size: 0.62em; letter-spacing: 0.08em; color: #E9D5FF; }
+    .hero-tagline { font-size: 1.1rem; font-weight: 700; font-style: italic; color: #fff; margin-bottom: 12px; }
+    .hero-desc { color: var(--text-muted); font-size: 0.9rem; line-height: 1.55; margin-bottom: 18px; }
+
+    .dna-meta {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .dna-meta-item { display: flex; align-items: center; gap: 10px; }
+    .dna-meta-icon { color: var(--accent-gold); font-size: 1.25rem; }
+    .dna-meta-item small { display: block; font-size: 0.68rem; letter-spacing: 0.12em; color: var(--text-dim); text-transform: uppercase; }
+    .dna-meta-item strong { font-family: 'Chakra Petch', sans-serif; font-size: 0.98rem; }
+
+    .avatar-frame {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1.5px solid rgba(227, 77, 255, 0.55);
+      box-shadow: 0 0 42px rgba(160, 32, 240, 0.45);
+      background: #120926;
+    }
+
+    .avatar-sprite {
+      width: 100%;
+      height: 100%;
+      background-repeat: no-repeat;
+      background-size: 500% 500%;
+    }
+
+    .avatar-style-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(8, 6, 18, 0.86);
+      border: 1px solid rgba(227, 77, 255, 0.5);
+      color: #F5EEFF;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .avatar-fallback-note {
+      position: absolute;
+      inset: auto 10px 10px 10px;
+      background: rgba(8, 6, 18, 0.92);
+      border: 1px solid rgba(255, 201, 40, 0.55);
+      color: var(--accent-gold);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.72rem;
+      padding: 7px 9px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+    }
+
+    .radar-panel {
+      position: relative; z-index: 2;
+      background: rgba(15, 7, 36, 0.78);
+      border: 1px solid rgba(180, 95, 255, 0.3);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      overflow: visible;
+    }
+    .radar-panel h3 { font-size: 0.9rem; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
+    #radarChart { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto; }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .box {
+      background: rgba(18, 8, 42, 0.76);
+      border: 1px solid rgba(180, 95, 255, 0.35);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+
+    .box-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .box-head h3 { font-size: 0.92rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .games-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .game-tile {
+      background: rgba(11, 5, 26, 0.9);
+      border: 1px solid rgba(160, 32, 240, 0.32);
+      border-radius: 14px;
+      overflow: hidden;
+      text-align: center;
+      padding-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .game-art {
+      height: 76px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(155deg, rgba(160, 32, 240, 0.35), rgba(16, 9, 31, 0.95));
+      margin-bottom: 8px;
+    }
+
+    .game-tile strong { display: block; font-family: 'Chakra Petch', sans-serif; font-size: 0.92rem; }
+    .game-tile span { display: block; font-size: 0.72rem; color: var(--text-muted); padding: 0 6px 10px; }
+
+    .play-link {
+      display: inline-block;
+      margin: 0 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-violet));
+      border: 1px solid rgba(227, 77, 255, 0.45);
+      color: #fff;
+      text-decoration: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .play-link:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(227, 77, 255, 0.45);
+    }
+
+    .nutshell-box { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .nutshell-quote { font-size: 1.05rem; line-height: 1.45; font-weight: 600; color: #F5EEFF; }
+    .hashtag-pill {
+      display: inline-block;
+      background: rgba(118, 43, 255, 0.25);
+      border: 1px solid rgba(227, 77, 255, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .breakdown-panel { margin-top: 18px; }
+    .breakdown-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .trait-card {
+      background: rgba(13, 6, 29, 0.85);
+      border: 1px solid rgba(160, 32, 240, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .trait-card .top { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; }
+    .trait-card .top span:last-child { color: var(--accent-gold); font-family: 'Chakra Petch', sans-serif; }
+    .bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 6px; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-violet), var(--accent-magenta)); }
+    .trait-card p { font-size: 0.74rem; color: var(--text-muted); }
+
+    .json-box { display: none; }
+    .json-box.active { display: block; }
+    .json-box pre {
+      background: #070510; border: 1px solid var(--border-panel); border-radius: 16px;
+      padding: 20px; color: #E4D6FF; overflow-x: auto; font-size: 0.82rem;
+    }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 99;
+      background: #1C0E3A; border: 1px solid var(--accent-magenta); color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-weight: 600; opacity: 0;
+      transform: translateY(10px); transition: 0.2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1020px) {
+      .hero-panel { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .games-strip { grid-template-columns: repeat(3, 1fr); }
+      .breakdown-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .games-strip { grid-template-columns: repeat(2, 1fr); }
+      .breakdown-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <button class="share-pill" id="btnTopShare" type="button">Share Your DNA</button>
+    </header>
+
+    <section id="viewIntro" class="view active">
+      <div class="panel intro-box">
+        <div class="eyebrow">Player DNA Identity</div>
+        <h1>Discover Your Player DNA</h1>
+        <p>Answer 10 questions to lock in your Primary and Secondary DNA, toggle between Boy and Girl roster avatars, and export your card.</p>
+        <button class="btn btn-primary" id="btnStart" type="button">Start Quiz</button>
+      </div>
+    </section>
+
+    <section id="viewQuiz" class="view">
+      <div class="panel quiz-box">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;color:var(--text-muted);">
+          <span id="qCounter">Question 1 of 10</span>
+          <span id="qPct">10%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="qBar"></div></div>
+        <h2 class="question-title" id="qText"></h2>
+        <div class="options" id="qOptions"></div>
+        <div class="quiz-nav">
+          <button class="btn btn-secondary" id="btnBack" type="button">Back</button>
+          <button class="btn btn-primary" id="btnNext" type="button" disabled>Next</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewResults" class="view">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="seg">
+            <button class="active" id="tabCard" type="button">Card View</button>
+            <button id="tabJson" type="button">Raw JSON</button>
+          </div>
+          <div class="seg gender-seg" role="group" aria-label="Avatar gender toggle">
+            <button class="active" id="btnGenderBoy" type="button">Boy</button>
+            <button id="btnGenderGirl" type="button">Girl</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" id="btnCopyFlex" type="button">Copy Flex Text</button>
+          <button class="btn btn-gold" id="btnExportPng" type="button">Export PNG Card</button>
+          <button class="btn btn-primary" id="btnRunBack" type="button">Run It Back</button>
+        </div>
+      </div>
+
+      <div id="cardWrap">
+        <article class="dna-card" id="exportCard">
+          <div class="hero-panel">
+            <div class="hero-copy">
+              <div class="eyebrow">Your Player DNA</div>
+              <h2 class="hero-archetype" id="heroTitle"><span>THE</span>HIGH ROLLER</h2>
+              <div class="hero-tagline" id="heroTagline"></div>
+              <p class="hero-desc" id="heroDesc"></p>
+              <div class="dna-meta">
+                <div class="dna-meta-item">
+                  <span class="dna-meta-icon">♛</span>
+                  <div>
+                    <small>Primary DNA</small>
+                    <strong id="primaryLabel"></strong>
+                  </div>
+                </div>
+                <div class="dna-meta-item">
+                  <span class="dna-meta-icon">♞</span>
+                  <div>
+                    <small>Secondary DNA</small>
+                    <strong id="secondaryLabel"></strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="avatar-frame">
+              <div class="avatar-sprite" id="avatarSprite" role="img" aria-label="Primary DNA Avatar"></div>
+              <div class="avatar-style-tag" id="avatarStyleTag">BOY ROSTER</div>
+              <div class="avatar-fallback-note" id="avatarFallbackNote"></div>
+            </div>
+
+            <div class="radar-panel">
+              <h3>Your Five Traits</h3>
+              <svg id="radarChart" viewBox="-72 0 504 305" aria-label="Your Five Traits Radar Chart"></svg>
+            </div>
+          </div>
+
+          <div class="bottom-grid">
+            <div class="box">
+              <div class="box-head">
+                <h3>Your Matching Games</h3>
+                <span style="font-size:0.8rem;color:var(--text-muted);">Play It Now at Chips.gg</span>
+              </div>
+              <div class="games-strip" id="gamesStrip"></div>
+            </div>
+
+            <div class="box nutshell-box">
+              <div>
+                <div class="box-head" style="margin-bottom:8px;">
+                  <h3>⚡ In a Nutshell</h3>
+                </div>
+                <p class="nutshell-quote" id="nutshellQuote"></p>
+              </div>
+              <div class="hashtag-pill" id="hashtagPill"></div>
+            </div>
+          </div>
+
+          <div class="box breakdown-panel">
+            <div class="box-head">
+              <h3>Trait Breakdown</h3>
+              <span style="font-size:0.8rem;color:var(--text-muted);">Calculated Session Profile</span>
+            </div>
+            <div class="breakdown-grid" id="breakdownGrid"></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="json-box" id="jsonWrap">
+        <pre id="rawJson"></pre>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CONFIG = {
+      rosterSheets: {
+        boy: [
+          "./image_da5ae9.jpg",
+          "./assets/roster-boy.jpg",
+          "./roster-boy.jpg"
+        ],
+        girl: [
+          "./image_da5b0a.jpg",
+          "./assets/roster-girl.jpg",
+          "./roster-girl.jpg"
+        ]
+      },
+      gridCols: 5,
+      gridRows: 5
+    };
+
+    const TRAITS = [
+      { key: "risk_taker", label: "Risk Taker", icon: "🔥", note: "Appetite for high-stakes swings." },
+      { key: "strategist", label: "Strategist", icon: "🧠", note: "Discipline, exits, and odds reads." },
+      { key: "social_player", label: "Social Player", icon: "👥", note: "Chat energy and shared sweats." },
+      { key: "reward_seeker", label: "Reward Seeker", icon: "🎁", note: "Chase for multipliers and promos." },
+      { key: "casual_enjoyer", label: "Casual Enjoyer", icon: "🎮", note: "Relaxed pace and pure entertainment." }
+    ];
+
+    const GAME_CATALOG = {
+      slots: { name: "Slots", sub: "Your perfect match", badge: "SLOT", color: "#FFC928", url: "https://chips.gg/slots" },
+      mines: { name: "Mines", sub: "High risk, high reward", badge: "💣", color: "#FB923C", url: "https://chips.gg/mines" },
+      roulette: { name: "Roulette", sub: "Classic thrill", badge: "🎡", color: "#E34DFF", url: "https://chips.gg/roulette" },
+      crash: { name: "Crash", sub: "Bigger risks, higher vibes", badge: "🚀", color: "#38BDF8", url: "https://chips.gg/crash" },
+      dice: { name: "Dice", sub: "Fast & exciting", badge: "🎲", color: "#A855F7", url: "https://chips.gg/dice" }
+    };
+
+    const ARCHETYPES = [
+      {
+        id: "high_roller", tileNumber: 21, name: "HIGH ROLLER",
+        tagline: "Big plays. Bigger vibes.",
+        description: "You go big or go home. Always chasing the next thrill, you love the high stakes, big wins, and unforgettable moments.",
+        nutshell: "Bold choices. Big energy. You play to win - and the adventure never stops.",
+        hashtag: "#TheHighRoller",
+        profile: { risk_taker: 92, strategist: 78, social_player: 61, reward_seeker: 73, casual_enjoyer: 49 },
+        games: ["slots", "mines", "roulette", "crash", "dice"]
+      },
+      {
+        id: "strategist", tileNumber: 23, name: "THE STRATEGIST",
+        tagline: "Read the board. Own the exit.",
+        description: "You size bets with intent, protect bankroll floors, and strike when variance tilts in your favor.",
+        nutshell: "Calm pulse, sharp reads, zero wasted clicks.",
+        hashtag: "#TheStrategist",
+        profile: { risk_taker: 48, strategist: 95, social_player: 44, reward_seeker: 58, casual_enjoyer: 62 },
+        games: ["dice", "mines", "roulette", "slots", "crash"]
+      },
+      {
+        id: "whale", tileNumber: 24, name: "THE WHALE",
+        tagline: "Gravity shifts when you sit down.",
+        description: "Built for headline tables and maximum ceilings, you treat VIP rooms like your natural habitat.",
+        nutshell: "Ceiling-breaker energy on every drop.",
+        hashtag: "#TheWhale",
+        profile: { risk_taker: 96, strategist: 72, social_player: 78, reward_seeker: 90, casual_enjoyer: 35 },
+        games: ["slots", "roulette", "crash", "mines", "dice"]
+      },
+      {
+        id: "speedrunner", tileNumber: 25, name: "THE SPEEDRUNNER",
+        tagline: "One more round. Famous last words.",
+        description: "Instant feedback, rapid streaks, and zero downtime keep your adrenaline locked at full throttle.",
+        nutshell: "Blink once and the session already peaked.",
+        hashtag: "#TheSpeedrunner",
+        profile: { risk_taker: 76, strategist: 52, social_player: 64, reward_seeker: 74, casual_enjoyer: 58 },
+        games: ["crash", "dice", "mines", "slots", "roulette"]
+      },
+      {
+        id: "glory_chaser", tileNumber: 4, name: "GLORY CHASER",
+        tagline: "Leaderboards or bust.",
+        description: "You show up for tournaments, sweat-fests, and the highlight clip everyone replays in Discord.",
+        nutshell: "Every spin is an audition for the highlight reel.",
+        hashtag: "#GloryChaser",
+        profile: { risk_taker: 82, strategist: 60, social_player: 92, reward_seeker: 85, casual_enjoyer: 52 },
+        games: ["slots", "crash", "mines", "dice", "roulette"]
+      },
+      {
+        id: "casual_adventurer", tileNumber: 16, name: "CASUAL ADVENTURER",
+        tagline: "Good vibes, zero tilt.",
+        description: "You play for fun, discoveries, and easygoing sessions without letting a single swing ruin the night.",
+        nutshell: "Here for the ride, gone before the stress.",
+        hashtag: "#CasualAdventurer",
+        profile: { risk_taker: 34, strategist: 56, social_player: 72, reward_seeker: 52, casual_enjoyer: 94 },
+        games: ["slots", "roulette", "dice", "mines", "crash"]
+      }
+    ];
+
+    const QUESTIONS = [
+      { text: "Fresh balance on Chips.gg - what is your opening move?", options: [
+        { label: "Max-energy bonus hunt", sub: "Go big early.", delta: { risk_taker: 5, reward_seeker: 4 } },
+        { label: "Set stop-win & stop-loss rules", sub: "Plan first.", delta: { strategist: 5, casual_enjoyer: 1 } },
+        { label: "Check chat for live sweats", sub: "Crowd first.", delta: { social_player: 5, risk_taker: 2 } },
+        { label: "Spin a familiar favorite", sub: "Easy warmup.", delta: { casual_enjoyer: 5, reward_seeker: 1 } }
+      ]},
+      { text: "How do you react to a 10x hit in the first two minutes?", options: [
+        { label: "Press the stake higher", sub: "Ride the heat.", delta: { risk_taker: 5, reward_seeker: 3 } },
+        { label: "Bank half, keep playing", sub: "Lock gains.", delta: { strategist: 5 } },
+        { label: "Drop the clip in Discord", sub: "Share the hype.", delta: { social_player: 5, reward_seeker: 2 } },
+        { label: "Keep cruising at base bet", sub: "No rush.", delta: { casual_enjoyer: 4, strategist: 2 } }
+      ]},
+      { text: "Which game pace matches your ideal Friday night?", options: [
+        { label: "Rapid Crash / Dice bursts", sub: "Instant results.", delta: { risk_taker: 4, reward_seeker: 3 } },
+        { label: "Measured table reads", sub: "Deliberate calls.", delta: { strategist: 5 } },
+        { label: "Group event & race lobby", sub: "Social grind.", delta: { social_player: 5, reward_seeker: 2 } },
+        { label: "Laid-back slot session", sub: "Background vibes.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "What matters most in a promo or bonus?", options: [
+        { label: "Huge max-win ceiling", sub: "Go for glory.", delta: { reward_seeker: 5, risk_taker: 3 } },
+        { label: "Clear rollover math", sub: "Value first.", delta: { strategist: 5 } },
+        { label: "Community rain & drops", sub: "Shared rewards.", delta: { social_player: 5, casual_enjoyer: 1 } },
+        { label: "Extra playtime with low stress", sub: "Longevity.", delta: { casual_enjoyer: 4, reward_seeker: 2 } }
+      ]},
+      { text: "Cold streak hits - what do you do?", options: [
+        { label: "Double down on conviction", sub: "Refuse to fold.", delta: { risk_taker: 5 } },
+        { label: "Pause and recalibrate", sub: "Reset mind.", delta: { strategist: 5, casual_enjoyer: 2 } },
+        { label: "Laugh it off with chat", sub: "Vibe check.", delta: { social_player: 4, casual_enjoyer: 3 } },
+        { label: "Swap to a chill game", sub: "Change scenery.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "Pick your signature screenshot.", options: [
+        { label: "Massive multiplier screen", sub: "Pure shock.", delta: { reward_seeker: 5, risk_taker: 3 } },
+        { label: "Cleanest profit curve", sub: "Surgical.", delta: { strategist: 5 } },
+        { label: "Chat going wild with you", sub: "Iconic.", delta: { social_player: 5 } },
+        { label: "Cozy late-night balance", sub: "Peaceful.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "How do you pick a Mines or Roulette setup?", options: [
+        { label: "High mines / outside swings", sub: "Maximum thrill.", delta: { risk_taker: 5, reward_seeker: 2 } },
+        { label: "Tested pattern & odds", sub: "Calculated.", delta: { strategist: 5 } },
+        { label: "Whatever chat dares me", sub: "Content mode.", delta: { social_player: 4, risk_taker: 3 } },
+        { label: "Low-stress safe tiles", sub: "Steady fun.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "Your squad asks why you play Chips.gg:", options: [
+        { label: "For the adrenaline rushes", sub: "High stakes.", delta: { risk_taker: 5 } },
+        { label: "To outsmart variance", sub: "Edge hunting.", delta: { strategist: 5 } },
+        { label: "For the people & banter", sub: "Community.", delta: { social_player: 5 } },
+        { label: "To unwind after work", sub: "Entertainment.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "When a new release drops, you...", options: [
+        { label: "Bonus-buy right away", sub: "Test the peak.", delta: { reward_seeker: 5, risk_taker: 2 } },
+        { label: "Check RTP & mechanics first", sub: "Due diligence.", delta: { strategist: 5 } },
+        { label: "Watch a stream/chat first", sub: "Group scout.", delta: { social_player: 4, casual_enjoyer: 2 } },
+        { label: "Take a few casual spins", sub: "No pressure.", delta: { casual_enjoyer: 5 } }
+      ]},
+      { text: "End of session - what is your exit line?", options: [
+        { label: "See you at the top", sub: "Unapologetic.", delta: { risk_taker: 4, reward_seeker: 4 } },
+        { label: "Target hit, logging off", sub: "Disciplined.", delta: { strategist: 5 } },
+        { label: "GGs everyone, same time?", sub: "Loyal.", delta: { social_player: 5 } },
+        { label: "Fun run, good night", sub: "Balanced.", delta: { casual_enjoyer: 5 } }
+      ]}
+    ];
+
+    const state = {
+      idx: 0,
+      answers: Array(QUESTIONS.length).fill(null),
+      gender: "boy",
+      resolvedSheets: { boy: null, girl: null },
+      lastResult: null
+    };
+    const $ = (id) => document.getElementById(id);
+
+    function showView(id) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      $(id).classList.add("active");
+    }
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.idx];
+      const pct = Math.round(((state.idx + 1) / QUESTIONS.length) * 100);
+      $("qCounter").textContent = `Question ${state.idx + 1} of ${QUESTIONS.length}`;
+      $("qPct").textContent = `${pct}%`;
+      $("qBar").style.width = `${pct}%`;
+      $("qText").textContent = q.text;
+      const keys = ["A", "B", "C", "D"];
+      $("qOptions").innerHTML = q.options.map((o, i) => `
+        <button type="button" class="option-btn ${state.answers[state.idx] === i ? "selected" : ""}" data-i="${i}">
+          <span class="option-key">${keys[i]}</span>
+          <span><strong>${o.label}</strong><br><small style="color:var(--text-muted)">${o.sub}</small></span>
+        </button>
+      `).join("");
+      $("qOptions").querySelectorAll(".option-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.answers[state.idx] = Number(btn.dataset.i);
+          renderQuestion();
+        });
+      });
+      $("btnBack").disabled = state.idx === 0;
+      $("btnNext").disabled = state.answers[state.idx] === null;
+      $("btnNext").textContent = state.idx === QUESTIONS.length - 1 ? "Reveal DNA" : "Next";
+    }
+
+    function computeScores() {
+      const totals = { risk_taker: 55, strategist: 55, social_player: 55, reward_seeker: 55, casual_enjoyer: 55 };
+      state.answers.forEach((ans, qIdx) => {
+        if (ans === null) return;
+        const delta = QUESTIONS[qIdx].options[ans].delta;
+        Object.entries(delta).forEach(([k, v]) => { totals[k] += v * 3; });
+      });
+      const out = {};
+      TRAITS.forEach((t) => { out[t.key] = Math.max(18, Math.min(98, Math.round(totals[t.key]))); });
+      return out;
+    }
+
+    function matchArchetypes(scores) {
+      const ranked = ARCHETYPES.map((a) => {
+        const dist = Math.hypot(...TRAITS.map((t) => scores[t.key] - a.profile[t.key]));
+        return { a, dist };
+      }).sort((x, y) => x.dist - y.dist);
+      return { primary: ranked[0].a, secondary: ranked[1].a };
+    }
+
+    function resolveSheetCandidate(gender, candidates, onFound, onMissing) {
+      if (state.resolvedSheets[gender]) {
+        onFound(state.resolvedSheets[gender]);
+        return;
+      }
+      let i = 0;
+      const tryNext = () => {
+        if (i >= candidates.length) {
+          onMissing(candidates[0]);
+          return;
+        }
+        const url = candidates[i++];
+        const probe = new Image();
+        probe.crossOrigin = "anonymous";
+        probe.onload = () => {
+          state.resolvedSheets[gender] = url;
+          onFound(url);
+        };
+        probe.onerror = tryNext;
+        probe.src = url;
+      };
+      tryNext();
+    }
+
+    function applyRosterSprite(tileNumber) {
+      const gender = state.gender;
+      const zeroIdx = Math.max(0, Math.min(24, tileNumber - 1));
+      const col = zeroIdx % CONFIG.gridCols;
+      const row = Math.floor(zeroIdx / CONFIG.gridCols);
+      const xPct = (col / (CONFIG.gridCols - 1)) * 100;
+      const yPct = (row / (CONFIG.gridRows - 1)) * 100;
+
+      const sprite = $("avatarSprite");
+      const note = $("avatarFallbackNote");
+      $("avatarStyleTag").textContent = gender === "girl" ? "GIRL ROSTER" : "BOY ROSTER";
+      $("btnGenderBoy").classList.toggle("active", gender === "boy");
+      $("btnGenderGirl").classList.toggle("active", gender === "girl");
+
+      resolveSheetCandidate(
+        gender,
+        CONFIG.rosterSheets[gender],
+        (validUrl) => {
+          note.style.display = "none";
+          sprite.style.backgroundImage = `url("${validUrl}")`;
+          sprite.style.backgroundPosition = `${xPct}% ${yPct}%`;
+        },
+        (firstUrl) => {
+          sprite.style.backgroundImage = "none";
+          note.style.display = "block";
+          note.textContent = `Upload ${firstUrl.replace("./", "")} next to index.html for Tile #${tileNumber}`;
+        }
+      );
+    }
+
+    function renderRadar(scores) {
+      const svg = $("radarChart");
+      const cx = 180, cy = 154, maxR = 84;
+      const n = TRAITS.length;
+      const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+
+      const rings = [0.25, 0.5, 0.75, 1].map((s) => {
+        const pts = TRAITS.map((_, i) => `${(cx + Math.cos(angle(i)) * maxR * s).toFixed(1)},${(cy + Math.sin(angle(i)) * maxR * s).toFixed(1)}`).join(" ");
+        return `<polygon points="${pts}" fill="rgba(160,32,240,0.06)" stroke="rgba(210,145,255,0.35)" stroke-width="1.2"/>`;
+      }).join("");
+
+      const axes = TRAITS.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(angle(i)) * maxR).toFixed(1)}" y2="${(cy + Math.sin(angle(i)) * maxR).toFixed(1)}" stroke="rgba(210,145,255,0.28)" stroke-width="1"/>`).join("");
+
+      const ptsData = TRAITS.map((t, i) => {
+        const r = (scores[t.key] / 100) * maxR;
+        const a = angle(i);
+        return {
+          t,
+          val: scores[t.key],
+          x: cx + Math.cos(a) * r,
+          y: cy + Math.sin(a) * r,
+          lx: cx + Math.cos(a) * (maxR + 30),
+          ly: cy + Math.sin(a) * (maxR + 24)
+        };
+      });
+
+      const poly = ptsData.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const dots = ptsData.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#FFC928" stroke="#fff" stroke-width="1.4"/>`).join("");
+      const labels = ptsData.map((p) => {
+        const anchor = p.lx < cx - 22 ? "end" : p.lx > cx + 22 ? "start" : "middle";
+        return `
+          <text x="${p.lx.toFixed(1)}" y="${(p.ly - 6).toFixed(1)}" text-anchor="${anchor}" fill="#FFFFFF" font-family="Inter,sans-serif" font-size="12" font-weight="700">${p.t.icon} ${p.t.label}</text>
+          <text x="${p.lx.toFixed(1)}" y="${(p.ly + 11).toFixed(1)}" text-anchor="${anchor}" fill="#E9D5FF" font-family="Chakra Petch,sans-serif" font-size="12.5" font-weight="700">${p.val}%</text>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        <defs>
+          <radialGradient id="radarGrad" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#E34DFF" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#762BFF" stop-opacity="0.38"/>
+          </radialGradient>
+        </defs>
+        ${rings}${axes}
+        <polygon points="${poly}" fill="url(#radarGrad)" stroke="#E34DFF" stroke-width="2.5"/>
+        ${dots}${labels}
+      `;
+    }
+
+    function renderResults() {
+      const scores = computeScores();
+      const { primary, secondary } = matchArchetypes(scores);
+
+      state.lastResult = {
+        brand: "Chips.gg",
+        avatarGender: state.gender,
+        primaryArchetype: primary.name,
+        rosterTile: primary.tileNumber,
+        secondaryArchetype: secondary.name,
+        tagline: primary.tagline,
+        hashtag: primary.hashtag,
+        traits: scores,
+        nutshell: primary.nutshell,
+        matchingGames: primary.games.map((g) => ({ name: GAME_CATALOG[g].name, url: GAME_CATALOG[g].url }))
+      };
+
+      const titleParts = primary.name.startsWith("THE ") ? ["THE", primary.name.slice(4)] : ["THE", primary.name];
+      $("heroTitle").innerHTML = `<span>${titleParts[0]}</span>${titleParts[1]}`;
+      $("heroTagline").textContent = primary.tagline;
+      $("heroDesc").textContent = primary.description;
+      $("primaryLabel").textContent = primary.name.startsWith("THE ") ? primary.name : `The ${primary.name}`;
+      $("secondaryLabel").textContent = secondary.name.startsWith("THE ") ? secondary.name : `The ${secondary.name}`;
+      $("nutshellQuote").textContent = primary.nutshell;
+      $("hashtagPill").textContent = primary.hashtag;
+
+      applyRosterSprite(primary.tileNumber);
+      renderRadar(scores);
+
+      $("gamesStrip").innerHTML = primary.games.map((key) => {
+        const g = GAME_CATALOG[key];
+        return `
+          <div class="game-tile">
+            <div>
+              <div class="game-art"><span style="font-size:1.7rem;color:${g.color};font-family:'Chakra Petch',sans-serif;font-weight:700;">${g.badge}</span></div>
+              <strong>${g.name}</strong>
+              <span>${g.sub}</span>
+            </div>
+            <a class="play-link" href="${g.url}" target="_blank" rel="noopener noreferrer">Play It Now at Chips.gg</a>
+          </div>
+        `;
+      }).join("");
+
+      $("breakdownGrid").innerHTML = TRAITS.map((t) => {
+        const v = scores[t.key];
+        return `
+          <div class="trait-card">
+            <div class="top"><span>${t.icon} ${t.label}</span><span>${v}%</span></div>
+            <div class="bar"><i style="width:${v}%"></i></div>
+            <p>${t.note}</p>
+          </div>
+        `;
+      }).join("");
+
+      $("rawJson").textContent = JSON.stringify(state.lastResult, null, 2);
+      setTab("card");
+      showView("viewResults");
+    }
+
+    function setGender(gender) {
+      state.gender = gender;
+      if (!state.lastResult) return;
+      state.lastResult.avatarGender = gender;
+      applyRosterSprite(state.lastResult.rosterTile);
+      $("rawJson").textContent = JSON.stringify(state.lastResult, null, 2);
+    }
+
+    function setTab(tab) {
+      const card = tab === "card";
+      $("tabCard").classList.toggle("active", card);
+      $("tabJson").classList.toggle("active", !card);
+      $("cardWrap").style.display = card ? "block" : "none";
+      $("jsonWrap").classList.toggle("active", !card);
+    }
+
+    async function copyFlex() {
+      if (!state.lastResult) return;
+      const r = state.lastResult;
+      const txt = `Player DNA: ${r.primaryArchetype} (${r.avatarGender.toUpperCase()}) - ${r.nutshell} ${r.hashtag} https://chips.gg`;
+      try { await navigator.clipboard.writeText(txt); toast("Flex text copied."); }
+      catch { toast("Copy failed; check Raw JSON."); }
+    }
+
+    async function exportPng() {
+      setTab("card");
+      if (typeof html2canvas !== "function") { toast("Exporter loading, try again."); return; }
+      try {
+        const canvas = await html2canvas($("exportCard"), { backgroundColor: "#080612", scale: 2, useCORS: true });
+        const a = document.createElement("a");
+        const slug = state.lastResult?.primaryArchetype.toLowerCase().replace(/\s+/g, "-") || "dna";
+        a.download = `chips-gg-${slug}-${state.gender}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        toast("PNG card exported.");
+      } catch {
+        toast("PNG export blocked by missing local roster image.");
+      }
+    }
+
+    $("btnStart").addEventListener("click", () => { renderQuestion(); showView("viewQuiz"); });
+    $("btnBack").addEventListener("click", () => { if (state.idx > 0) { state.idx--; renderQuestion(); } });
+    $("btnNext").addEventListener("click", () => {
+      if (state.answers[state.idx] === null) return;
+      if (state.idx < QUESTIONS.length - 1) { state.idx++; renderQuestion(); }
+      else renderResults();
+    });
+    $("tabCard").addEventListener("click", () => setTab("card"));
+    $("tabJson").addEventListener("click", () => setTab("json"));
+    $("btnGenderBoy").addEventListener("click", () => setGender("boy"));
+    $("btnGenderGirl").addEventListener("click", () => setGender("girl"));
+    $("btnCopyFlex").addEventListener("click", copyFlex);
+    $("btnTopShare").addEventListener("click", copyFlex);
+    $("btnExportPng").addEventListener("click", exportPng);
+    $("btnRunBack").addEventListener("click", () => { state.idx = 0; state.answers.fill(null); showView("viewIntro"); });
+  </script>
+</body>
+</html>
