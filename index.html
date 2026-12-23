@@ -1,570 +1,1407 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chips.gg — Player DNA</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chips.gg Player DNA — An identity players can share</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            abyss: '#070811',
+            surface: '#0e1120',
+            panel: '#14182d',
+            neon: '#9b5cff',
+            magenta: '#e040fb',
+            cyanpulse: '#38bdf8',
+          },
+          boxShadow: {
+            glow: '0 0 32px rgba(155, 92, 255, 0.24)',
+            magentaGlow: '0 0 36px rgba(224, 64, 251, 0.28)',
+          },
+        },
+      },
+    };
+  </script>
   <style>
-    :root {
-      --bg: #070814;
-      --surface: #101326;
-      --surface-2: #171b36;
-      --border: rgba(168, 85, 247, 0.28);
-      --text: #f5f6ff;
-      --muted: #a7abc9;
-      --purple: #9333ea;
-      --magenta: #ec4899;
-      --cyan: #38bdf8;
-      --glow: 0 0 28px rgba(147, 51, 234, 0.32);
-    }
-    * { box-sizing: border-box; }
+    /* Custom visual depth, neon borders, and subtle scanline/grid effects */
     body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: #070811;
+      color: #f4f6ff;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(155, 92, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 84% 18%, rgba(224, 64, 251, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.08), transparent 45%);
+    }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(20, 24, 45, 0.92), rgba(11, 14, 28, 0.95));
+      border: 1px solid rgba(155, 92, 255, 0.26);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-border {
+      border: 1px solid rgba(224, 64, 251, 0.45);
+      box-shadow: 0 0 24px rgba(155, 92, 255, 0.22);
+    }
+
+    .chip-option {
+      transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .chip-option:hover {
+      transform: translateY(-2px);
+      border-color: rgba(224, 64, 251, 0.7);
+      box-shadow: 0 8px 24px rgba(155, 92, 255, 0.2);
+    }
+
+    .chip-option.selected {
+      background: linear-gradient(135deg, rgba(155, 92, 255, 0.26), rgba(224, 64, 251, 0.22));
+      border-color: #e040fb;
+      box-shadow: 0 0 0 1px rgba(224, 64, 251, 0.5), 0 10px 26px rgba(224, 64, 251, 0.22);
+    }
+
+    .dna-portrait-frame {
       background:
-        radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.22), transparent 40%),
-        radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.16), transparent 42%),
-        var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+        radial-gradient(circle at 50% 28%, rgba(224, 64, 251, 0.34), transparent 56%),
+        radial-gradient(circle at 50% 72%, rgba(155, 92, 255, 0.28), transparent 64%),
+        linear-gradient(180deg, #161b36 0%, #090b17 100%);
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 64px; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
+
+    /* Custom scrollbar for drawer & JSON view */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: 0.04em; }
-    .brand span.tag {
-      font-size: 12px; font-weight: 600; color: #d8b4fe;
-      border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px;
+    ::-webkit-scrollbar-track {
+      background: #0a0d1a;
     }
-    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn {
-      appearance: none; border: 1px solid var(--border); background: var(--surface-2);
-      color: var(--text); padding: 10px 14px; border-radius: 10px; font-weight: 600;
-      font-size: 14px; cursor: pointer; text-decoration: none; transition: 0.15s ease;
-    }
-    button:hover, a.btn:hover { border-color: var(--magenta); transform: translateY(-1px); }
-    button.primary {
-      background: linear-gradient(135deg, var(--purple), var(--magenta));
-      border-color: transparent; box-shadow: var(--glow);
-    }
-    .card {
-      background: linear-gradient(180deg, rgba(23,27,54,0.92), rgba(13,16,34,0.96));
-      border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: var(--glow);
-    }
-    .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; margin-top: 20px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-top: 14px; }
-    .roster-item {
-      background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 10px; text-align: center; cursor: pointer;
-    }
-    .roster-item.active { border-color: var(--magenta); box-shadow: 0 0 0 1px var(--magenta); }
-    .roster-item img {
-      width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 8px;
-    }
-    .hero-avatar {
-      width: 100%; max-width: 320px; aspect-ratio: 1 / 1; object-fit: cover;
-      border-radius: 18px; border: 2px solid rgba(216, 180, 254, 0.55); display: block;
-      background: #0b0d1e;
-    }
-    .pill {
-      display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; padding: 4px 10px; border-radius: 999px;
-      background: rgba(147,51,234,0.22); border: 1px solid rgba(216,180,254,0.35); color: #f3e8ff;
-    }
-    .muted { color: var(--muted); }
-    .dims { display: grid; gap: 10px; margin-top: 12px; }
-    .dim-row { display: grid; grid-template-columns: 120px 1fr 48px; gap: 10px; align-items: center; font-size: 14px; }
-    .bar { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta)); }
-    .quiz-q { margin-top: 16px; }
-    .quiz-opts { display: grid; gap: 10px; margin-top: 12px; }
-    .opt { text-align: left; width: 100%; background: var(--surface); }
-    .opt.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
-    .share-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .status { margin-top: 10px; font-size: 13px; color: #67e8f9; min-height: 18px; }
-    .hidden { display: none; }
-    canvas#shareCanvas { width: 100%; max-width: 600px; border-radius: 14px; border: 1px solid var(--border); display: block; margin-top: 12px; }
-    @media (max-width: 860px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .hero-avatar { max-width: 240px; margin: 0 auto; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(155, 92, 255, 0.45);
+      border-radius: 9999px;
     }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div style="font-size:20px;">CHIPS.GG</div>
-        <span class="tag">PLAYER DNA</span>
-        <span class="muted" style="font-size:13px; font-weight:400;">An identity players can share.</span>
-      </div>
-      <div class="nav-actions">
-        <button id="btnQuiz">Take Quiz</button>
-        <button id="btnRoster">All 25 Archetypes</button>
-        <a class="btn" href="https://stats.chips.gg/" target="_blank" rel="noopener">Explore My Stats</a>
-      </div>
-    </header>
-
-    <section id="quizView" class="card hidden" style="margin-top:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span class="pill" id="quizStepLabel">Question 1 of 5</span>
-        <button id="btnSkipToResult">View Current DNA</button>
-      </div>
-      <div class="quiz-q">
-        <h2 id="quizQuestion" style="margin:0 0 6px;"></h2>
-        <div id="quizOptions" class="quiz-opts"></div>
-      </div>
-    </section>
-
-    <section id="resultView">
-      <div class="grid-2">
-        <div class="card">
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <span class="pill">Your Player DNA</span>
-            <span class="pill" id="secondaryBadge" style="background:rgba(236,72,153,0.18);">Secondary: -</span>
-          </div>
-          <h1 id="archName" style="margin:12px 0 6px; font-size:clamp(28px,4vw,42px);"></h1>
-          <div id="archTagline" style="font-size:17px; color:#f0abfc; font-weight:600; margin-bottom:10px;"></div>
-          <p id="archDesc" class="muted" style="margin:0 0 18px;"></p>
-
-          <div class="card" style="padding:14px; background:rgba(7,8,20,0.55);">
-            <div style="font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:#d8b4fe; font-weight:700;">In a Nutshell</div>
-            <div id="nutshellText" style="margin-top:6px; font-size:15px;"></div>
-            <div id="archHashtag" style="margin-top:6px; font-weight:700; color:#38bdf8;"></div>
-          </div>
-
-          <div class="share-row">
-            <button class="primary" id="btnDownloadCard">Download DNA Card</button>
-            <button id="btnCopyLink">Copy Share Link</button>
-            <a class="btn" id="btnShareX" target="_blank" rel="noopener">Share to X</a>
-            <a class="btn" id="btnShareTg" target="_blank" rel="noopener">Share to Telegram</a>
-            <button id="btnNativeShare">Native Share</button>
-          </div>
-          <div class="status" id="shareStatus"></div>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-magenta/30 selection:text-white">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-abyss/80 border-b border-neon/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-neon to-magenta flex items-center justify-center shadow-glow">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v5M12 16v5M3 12h5M16 12h5" />
+          </svg>
         </div>
-
-        <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
-          <img id="heroAvatar" class="hero-avatar" alt="Primary Archetype Avatar" />
-          <div style="text-align:center;">
-            <div id="heroCaption" style="font-weight:700; font-size:16px;"></div>
-            <div id="heroPath" class="muted" style="font-size:12px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3 style="margin:0 0 4px;">Five Personality Dimensions</h3>
-          <p class="muted" style="margin:0 0 12px; font-size:14px;">Calculated from your quiz profile (consistent 0-100 scale).</p>
-          <div id="dimensionsList" class="dims"></div>
-        </div>
-        <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
-          <canvas id="radarCanvas" width="340" height="300" style="max-width:100%;"></canvas>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:20px;">
-        <h3 style="margin:0 0 6px;">Matching Games</h3>
-        <p class="muted" style="margin:0 0 14px; font-size:14px;">Preference-based recommendations only — not predictions of winning or profitability.</p>
-        <div id="gamesGrid" class="grid-3"></div>
-      </div>
-
-      <div class="card" style="margin-top:20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
         <div>
-          <div style="font-weight:700; font-size:17px;">Stats Connection (Optional)</div>
-          <div class="muted" style="font-size:14px;">Want to see how your personality compares with your actual playing style?</div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">Chips.gg</span>
+            <span class="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-neon/20 text-purple-200 border border-neon/40">
+              Player DNA
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">An identity players can share.</p>
         </div>
-        <a class="btn primary" href="https://stats.chips.gg/" target="_blank" rel="noopener">Explore My Stats</a>
+      </button>
+
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <button id="navQuizBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/5 transition">
+          Quiz
+        </button>
+        <button id="navRosterBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-white/5 transition">
+          25 Archetypes
+        </button>
+        <button id="openSlicerModalBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-magenta/20 border border-magenta/50 text-pink-100 hover:bg-magenta/30 transition">
+          Slice Roster
+        </button>
+        <button id="openConfigDrawerBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-panel border border-neon/35 text-purple-200 hover:border-magenta transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <circle cx="12" cy="12" r="2.5" />
+          </svg>
+          <span>Mapping JSON</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
+    <!-- VIEW 1: HERO & MULTI-STEP QUIZ -->
+    <section id="quizSection" class="space-y-8">
+      <!-- Hero Banner -->
+      <div class="glass-card rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+        <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-magenta/15 blur-3xl pointer-events-none"></div>
+        <div class="grid lg:grid-cols-12 gap-8 items-center relative">
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neon/15 border border-neon/35 text-xs font-semibold text-purple-200">
+              <span>25 Identity Archetypes</span>
+              <span class="text-magenta">*</span>
+              <span>5 Dimension Radar</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.08]">
+              Discover your <span class="bg-gradient-to-r from-purple-300 via-neon to-magenta bg-clip-text text-transparent">Player DNA</span>
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+              Player DNA represents who you identify with at the tables. Stats represents your actual playing history.
+              Answer 10 quick questions to unlock your primary and secondary archetypes, radar profile, and shareable card.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="startOrResumeQuizBtn" type="button" class="px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base bg-gradient-to-r from-neon to-magenta text-white shadow-magentaGlow hover:brightness-110 transition">
+                Start Player DNA Quiz
+              </button>
+              <button id="viewSavedResultBtn" type="button" class="hidden px-5 py-3.5 rounded-2xl font-semibold text-sm sm:text-base bg-panel border border-neon/40 text-purple-100 hover:border-magenta transition">
+                View Saved Result
+              </button>
+              <button id="previewRandomArchetypeBtn" type="button" class="px-4 py-3.5 rounded-2xl font-semibold text-sm bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                Sample Archetype
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="dna-portrait-frame rounded-2xl p-5 border border-neon/35 flex flex-col items-center text-center">
+              <div id="heroShowcaseAvatar" class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden mb-3"></div>
+              <span class="text-[11px] uppercase tracking-widest text-purple-300 font-bold">Featured Identity</span>
+              <span id="heroShowcaseName" class="text-xl font-extrabold text-white mt-0.5">The High Roller</span>
+              <span id="heroShowcaseTagline" class="text-xs text-slate-300 mt-1">Big plays. Bigger vibes.</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="card" style="margin-top:20px;">
-        <h3 style="margin:0 0 6px;">Shareable Player DNA Card Preview</h3>
-        <p class="muted" style="margin:0; font-size:14px;">Dynamically generated from your primary archetype, secondary DNA, and 5 dimensions.</p>
-        <canvas id="shareCanvas" width="1200" height="630"></canvas>
+      <!-- Stepper & Question Card -->
+      <div id="quizCard" class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div class="flex items-center gap-3">
+            <span id="stepBadge" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-neon to-magenta text-white text-xs font-extrabold tracking-wider uppercase">
+              STEP 1 OF 10
+            </span>
+            <div>
+              <h2 id="quizDimensionHint" class="text-sm font-bold text-purple-200">Session Kickoff</h2>
+              <p class="text-xs text-slate-400">Progress saves automatically in your browser.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="resetQuizBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition">
+              Reset Answers
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full h-2.5 rounded-full bg-abyss overflow-hidden border border-white/10">
+          <div id="quizProgressBar" class="h-full bg-gradient-to-r from-neon via-magenta to-cyanpulse transition-all duration-300" style="width: 10%"></div>
+        </div>
+
+        <!-- Question -->
+        <div class="space-y-4">
+          <h3 id="questionText" class="text-xl sm:text-2xl font-extrabold text-white leading-snug"></h3>
+          <div id="optionsGrid" class="grid sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- Step Controls -->
+        <div class="flex items-center justify-between pt-4 border-t border-white/10">
+          <button id="prevStepBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-white/5 border border-white/15 text-slate-200 hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition">
+            Previous Step
+          </button>
+          <div id="stepDots" class="hidden md:flex items-center gap-1.5"></div>
+          <button id="nextStepBtn" type="button" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-neon to-magenta text-white hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition">
+            Next Step
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="rosterView" class="card hidden" style="margin-top:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <!-- VIEW 2: RESULTS EXPERIENCE -->
+    <section id="resultsSection" class="hidden space-y-8">
+      <!-- A. Player Identity Hero -->
+      <div class="glass-card rounded-3xl p-6 sm:p-10 neon-border relative overflow-hidden">
+        <div class="grid lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-5 flex flex-col items-center">
+            <div class="dna-portrait-frame w-full max-w-[340px] aspect-square rounded-3xl p-5 border border-neon/40 flex items-center justify-center relative">
+              <div id="resultAvatarContainer" class="w-full h-full"></div>
+              <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-abyss/85 backdrop-blur border border-white/10 text-[11px]">
+                <span class="text-purple-200 font-bold uppercase tracking-wider">Primary DNA</span>
+                <span id="resultPrimaryCode" class="text-slate-300 font-mono">high-roller</span>
+              </div>
+            </div>
+            <p id="resultAvatarSourceLabel" class="text-[11px] text-slate-400 mt-2 font-mono">./assets/player-dna/avatars/high-roller.png</p>
+          </div>
+
+          <div class="lg:col-span-7 space-y-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-gradient-to-r from-neon to-magenta text-white">
+                Your Player DNA
+              </span>
+              <span id="resultSecondaryBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-panel border border-neon/40 text-purple-200">
+                Secondary DNA: The Strategist
+              </span>
+            </div>
+
+            <div>
+              <h2 id="resultPrimaryName" class="text-3xl sm:text-5xl font-black text-white tracking-tight">THE HIGH ROLLER</h2>
+              <p id="resultTagline" class="text-lg sm:text-xl font-semibold text-magenta mt-1">Big plays. Bigger vibes.</p>
+            </div>
+
+            <p id="resultDescription" class="text-slate-300 text-base leading-relaxed"></p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button id="openShareCardBtn" type="button" class="px-6 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-neon to-magenta text-white shadow-magentaGlow hover:brightness-110 transition">
+                Share Player DNA Card
+              </button>
+              <button id="retakeQuizBtn" type="button" class="px-5 py-3 rounded-2xl font-semibold text-sm bg-panel border border-neon/35 text-purple-100 hover:border-magenta transition">
+                Retake Quiz
+              </button>
+              <button id="switchArchetypeBtn" type="button" class="px-4 py-3 rounded-2xl font-semibold text-sm bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                Browse All 25
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B. Five Personality Dimensions + Radar Chart -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center">
+          <div class="w-full flex items-center justify-between mb-3">
+            <h3 class="text-lg font-extrabold text-white">Five-Axis Radar</h3>
+            <span class="text-xs font-semibold text-purple-300">0% - 100% Scale</span>
+          </div>
+          <div id="radarChartWrap" class="w-full max-w-[400px] aspect-square flex items-center justify-center"></div>
+        </div>
+
+        <div class="lg:col-span-6 glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-white">Personality Dimensions</h3>
+            <span class="text-xs text-slate-400">Calculated from your quiz</span>
+          </div>
+          <div id="dimensionsList" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- C. Matching Games (Non-predictive preference framing) -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h3 class="text-xl font-extrabold text-white">Matching Game Categories</h3>
+            <p class="text-sm text-slate-400">Preference-based picks aligned with your archetype. Never predictions of winning or profitability.</p>
+          </div>
+        </div>
+        <div id="matchingGamesGrid" class="grid sm:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- D. In a Nutshell + Stats.chips.gg Handoff -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-magenta">In a Nutshell</span>
+            <h3 id="nutshellTitle" class="text-2xl font-black text-white">THE HIGH ROLLER</h3>
+            <p id="nutshellTagline" class="text-sm font-semibold text-purple-200"></p>
+            <p id="nutshellSummary" class="text-sm text-slate-300 leading-relaxed"></p>
+          </div>
+          <div class="pt-2">
+            <span id="nutshellHashtag" class="inline-block px-3.5 py-1.5 rounded-xl bg-neon/15 border border-neon/40 text-purple-200 text-xs font-bold tracking-wide">
+              #ChipsHighRoller
+            </span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-5 border border-cyanpulse/30">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-widest text-cyanpulse">Optional Stats Bridge</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">Independent</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Want to see how your personality compares with your actual playing style?</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Player DNA stays separate from wagering history. No fabricated stats or unverified usernames are used here.
+            </p>
+            <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-abyss/80 border border-white/10 cursor-pointer">
+              <input id="statsConsentCheckbox" type="checkbox" class="mt-1 w-4 h-4 accent-neon rounded" />
+              <span class="text-xs text-slate-300 leading-relaxed">
+                I explicitly consent to include my non-private Player DNA archetype label in the future <code class="text-purple-200">StatsDnaBridgeInterface</code> handoff contract (no live API calls are made).
+              </span>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a id="exploreStatsLink" href="https://stats.chips.gg/" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-2xl font-bold text-sm bg-cyanpulse/20 border border-cyanpulse/50 text-cyan-100 hover:bg-cyanpulse/30 transition">
+              Explore My Stats
+            </a>
+            <button id="copyStatsContractBtn" type="button" class="px-4 py-3 rounded-2xl font-semibold text-xs bg-white/5 border border-white/15 text-slate-200 hover:bg-white/10 transition">
+              Copy Handoff Contract
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: 25 ARCHETYPES ROSTER -->
+    <section id="rosterSection" class="hidden space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 style="margin:0;">All 25 Archetypes</h2>
-          <div class="muted" style="font-size:14px;">Click any archetype to inspect its avatar, dimensions, and share card.</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">25 Player DNA Archetypes</h2>
+          <p class="text-sm text-slate-400 mt-1">Mapped directly from the 5x5 character roster nameplates. Click any archetype to inspect its profile.</p>
         </div>
-        <button id="btnBackToResult">Back to Result</button>
+        <button id="backFromRosterBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-panel border border-neon/40 text-purple-100 hover:border-magenta transition">
+          Back to Quiz / Result
+        </button>
       </div>
-      <div id="rosterGrid" class="roster-grid"></div>
+      <div id="rosterGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
     </section>
+  </main>
+
+  <!-- MASTER ROSTER 5x5 SLICER MODAL -->
+  <div id="slicerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 border border-magenta/50 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-white">5x5 Master Roster Slicer</h3>
+          <p class="text-xs text-slate-400">Load image_db472c.jpg to crop all 25 avatars (excluding nameplates), apply them live, or export PNGs + avatar-mapping.json.</p>
+        </div>
+        <button id="closeSlicerModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center font-bold">
+          X
+        </button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end bg-abyss/80 p-3.5 rounded-2xl border border-white/10">
+        <label class="text-xs text-slate-300 space-y-1 lg:col-span-2">
+          <span class="block font-semibold text-purple-200">Roster Image (image_db472c.jpg)</span>
+          <input id="rosterFileInput" type="file" accept="image/*" class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-neon file:text-white file:font-semibold" />
+        </label>
+        <label class="text-xs text-slate-300 space-y-1">
+          <span>Top %: <strong id="topPctVal">11.8</strong></span>
+          <input id="slicerTopPct" type="range" min="8" max="18" step="0.2" value="11.8" class="w-full accent-magenta" />
+        </label>
+        <label class="text-xs text-slate-300 space-y-1">
+          <span>Row Gap %: <strong id="rowGapVal">19.7</strong></span>
+          <input id="slicerRowGap" type="range" min="17" max="22" step="0.1" value="19.7" class="w-full accent-magenta" />
+        </label>
+        <label class="text-xs text-slate-300 space-y-1">
+          <span>Crop H %: <strong id="cropHVal">13.2</strong></span>
+          <input id="slicerCropH" type="range" min="10" max="17" step="0.2" value="13.2" class="w-full accent-magenta" />
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="applySlicedSessionBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-neon to-magenta text-white disabled:opacity-40" disabled>
+          Apply 25 Crops to App
+        </button>
+        <button id="exportSlicedPngsBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-panel border border-neon/40 text-purple-100 disabled:opacity-40" disabled>
+          Download 25 PNGs + JSON
+        </button>
+        <button id="clearSlicedSessionBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 border border-white/15 text-slate-200">
+          Reset to ./assets Path
+        </button>
+        <span id="slicerStatus" class="text-xs text-cyan-200 ml-auto">Waiting for roster image.</span>
+      </div>
+
+      <canvas id="slicerOverlayCanvas" class="w-full rounded-2xl border border-neon/30 bg-abyss hidden"></canvas>
+      <div id="slicerPreviewGrid" class="grid grid-cols-5 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- SHAREABLE PLAYER DNA CARD MODAL -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-5 border border-magenta/50 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-white">Shareable Player DNA Card</h3>
+          <p class="text-xs text-slate-400">Generated dynamically from your calculated identity.</p>
+        </div>
+        <button id="closeShareModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center font-bold">
+          X
+        </button>
+      </div>
+
+      <!-- Canvas Preview -->
+      <div class="rounded-2xl overflow-hidden border border-neon/40 bg-abyss">
+        <canvas id="shareCardCanvas" width="1200" height="630" class="w-full h-auto block"></canvas>
+      </div>
+
+      <!-- Actions -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <button id="downloadCardBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-neon to-magenta text-white hover:brightness-110 transition">
+          Download PNG
+        </button>
+        <button id="copyShareLinkBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-panel border border-neon/40 text-purple-100 hover:border-magenta transition">
+          Copy Share Link
+        </button>
+        <button id="nativeShareBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 border border-white/15 text-white hover:bg-white/15 transition">
+          Native Share
+        </button>
+        <a id="shareXLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-panel border border-white/15 text-center text-slate-100 hover:border-neon transition">
+          Share to X
+        </a>
+        <a id="shareTelegramLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-panel border border-white/15 text-center text-slate-100 hover:border-neon transition">
+          Share to Telegram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEVELOPER / CONFIG DRAWER -->
+  <div id="configDrawer" class="fixed inset-0 z-50 hidden justify-end bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-2xl bg-surface border-l border-neon/35 h-full flex flex-col">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-white">Avatar Mapping Config</h3>
+          <p class="text-xs text-slate-400">./assets/player-dna/config/avatar-mapping.json (25 archetypes)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyJsonBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-neon/20 border border-neon/40 text-purple-100 hover:bg-neon/30">
+            Copy JSON
+          </button>
+          <button id="closeConfigDrawerBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-slate-200 hover:bg-white/10">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 pt-4 flex items-center gap-2">
+        <button id="tabTableViewBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-neon to-magenta text-white">
+          Table View
+        </button>
+        <button id="tabJsonViewBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-panel border border-white/10 text-slate-300">
+          Raw JSON
+        </button>
+      </div>
+
+      <div class="p-5 flex-1 overflow-y-auto">
+        <div id="mappingTableWrap" class="overflow-x-auto rounded-2xl border border-white/10">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-panel text-purple-200 uppercase tracking-wider">
+              <tr>
+                <th class="p-3">#</th>
+                <th class="p-3">Archetype</th>
+                <th class="p-3">ID</th>
+                <th class="p-3">Asset Path</th>
+              </tr>
+            </thead>
+            <tbody id="mappingTableBody" class="divide-y divide-white/10 text-slate-300"></tbody>
+          </table>
+        </div>
+        <pre id="mappingJsonWrap" class="hidden p-4 rounded-2xl bg-abyss border border-white/10 text-xs text-purple-100 overflow-x-auto"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-[60] hidden px-4 py-3 rounded-2xl bg-panel border border-magenta/60 text-white text-xs sm:text-sm font-semibold shadow-magentaGlow">
+    <span id="toastMessage"></span>
   </div>
 
   <script>
-    const AVATAR_BASE = "./assets/player-dna/avatars/";
+    // =========================================================================
+    // 1. ARCHETYPE DEFINITIONS (EXACT 25 FROM 5x5 ROSTER NAMEPLATES)
+    // =========================================================================
+    const DIMENSIONS = [
+      { key: 'stakes', label: 'Stakes' },
+      { key: 'strategy', label: 'Strategy' },
+      { key: 'thrill', label: 'Thrill' },
+      { key: 'curiosity', label: 'Curiosity' },
+      { key: 'social', label: 'Social' },
+    ];
 
     const ARCHETYPES = [
-      { id: "high-roller", name: "The High Roller", tagline: "Big plays. Bigger vibes.", dims: [95, 72, 88, 60, 74], hashtag: "#ChipsHighRoller", games: ["VIP Tables", "High-Limit Blackjack", "Feature Buy Slots"] },
-      { id: "strategist", name: "The Strategist", tagline: "Every move has a reason.", dims: [58, 96, 65, 84, 52], hashtag: "#ChipsStrategist", games: ["Blackjack", "Baccarat", "Crash Controls"] },
-      { id: "risk-taker", name: "The Risk Taker", tagline: "Comfort zones are optional.", dims: [90, 50, 98, 55, 68], hashtag: "#ChipsRiskTaker", games: ["Crash", "High-Volatility Slots", "Dice Multipliers"] },
-      { id: "casual-enjoyer", name: "The Casual Enjoyer", tagline: "Good pace, zero pressure.", dims: [35, 55, 32, 76, 72], hashtag: "#ChipsCasualEnjoyer", games: ["Plinko", "Classic Slots", "Wheel Games"] },
-      { id: "social-player", name: "The Social Player", tagline: "Better when the room is loud.", dims: [64, 48, 62, 66, 98], hashtag: "#ChipsSocialPlayer", games: ["Live Game Shows", "Chat Events", "Multiplayer Tables"] },
-      { id: "reward-seeker", name: "The Reward Seeker", tagline: "Always eyeing the next perk.", dims: [70, 76, 66, 72, 74], hashtag: "#ChipsRewardSeeker", games: ["Bonus Hunt Slots", "Challenges", "Promo Drops"] },
-      { id: "chaser", name: "The Chaser", tagline: "One more spin till it hits.", dims: [82, 46, 92, 42, 60], hashtag: "#ChipsChaser", games: ["Hold & Win Slots", "Multiplier Drops", "Turbo Rounds"] },
-      { id: "adventurer", name: "The Adventurer", tagline: "New themes, new horizons.", dims: [68, 64, 78, 86, 70], hashtag: "#ChipsAdventurer", games: ["Adventure Slots", "New Releases", "Quest Events"] },
-      { id: "analyst", name: "The Analyst", tagline: "Patterns before instincts.", dims: [52, 98, 54, 90, 40], hashtag: "#ChipsAnalyst", games: ["Provably Fair Originals", "Table Stats", "Roulette"] },
-      { id: "dreamer", name: "The Dreamer", tagline: "Chasing cinema moments.", dims: [66, 44, 76, 82, 64], hashtag: "#ChipsDreamer", games: ["Story Slots", "Jackpot Showcases", "Night Sessions"] },
-      { id: "joker", name: "The Joker", tagline: "Plot twists keep it alive.", dims: [74, 52, 84, 62, 88], hashtag: "#ChipsJoker", games: ["Crazy Time Style", "Mines", "Wildcard Originals"] },
-      { id: "comeback-kid", name: "The Comeback Kid", tagline: "Never count out the final hand.", dims: [80, 66, 86, 58, 76], hashtag: "#ChipsComebackKid", games: ["Double-Up Rounds", "Tournament Finales", "Blackjack"] },
-      { id: "minimalist", name: "The Minimalist", tagline: "Clean UI, sharp focus.", dims: [45, 84, 40, 88, 35], hashtag: "#ChipsMinimalist", games: ["Dice", "Limbo", "Single-Table Cards"] },
-      { id: "maximizer", name: "The Maximizer", tagline: "Value squeezed to the last drop.", dims: [84, 88, 74, 78, 58], hashtag: "#ChipsMaximizer", games: ["VIP Reloads", "Rakeback Races", "Bonus Buys"] },
-      { id: "loyalist", name: "The Loyalist", tagline: "Day-one energy, every time.", dims: [62, 74, 48, 80, 84], hashtag: "#ChipsLoyalist", games: ["Signature Originals", "VIP Tiers", "Community Clubs"] },
-      { id: "degen", name: "The Degen", tagline: "Pure chaos, zero filter.", dims: [92, 34, 99, 44, 82], hashtag: "#ChipsDegen", games: ["Extreme Volatility", "Instant Originals", "Flash Drops"] },
-      { id: "vip", name: "The VIP", tagline: "Elevated room, effortless poise.", dims: [94, 78, 66, 75, 78], hashtag: "#ChipsVIP", games: ["Private Tables", "Concierge Events", "High-Limit Roulette"] },
-      { id: "gamer", name: "The Gamer", tagline: "Mechanics, reflexes, mastery.", dims: [70, 82, 76, 85, 72], hashtag: "#ChipsGamer", games: ["Mines", "Crash", "Skill-Feel Originals"] },
-      { id: "collector", name: "The Collector", tagline: "Every badge tells a story.", dims: [60, 80, 52, 92, 68], hashtag: "#ChipsCollector", games: ["Achievement Hunts", "Seasonal Sets", "Slot Collections"] },
-      { id: "explorer", name: "The Explorer", tagline: "Map first, settle never.", dims: [64, 68, 74, 95, 62], hashtag: "#ChipsExplorer", games: ["Provider Showcase", "New Mechanics", "Cross-Game Runs"] },
-      { id: "socialite", name: "The Socialite", tagline: "Spotlight follows the crew.", dims: [76, 50, 64, 64, 99], hashtag: "#ChipsSocialite", games: ["Live Hosts", "Squad Drops", "Discord Showcases"] },
-      { id: "purist", name: "The Purist", tagline: "Classic rules, timeless craft.", dims: [56, 86, 44, 86, 42], hashtag: "#ChipsPurist", games: ["European Roulette", "Classic Blackjack", "Baccarat"] },
-      { id: "optimist", name: "The Optimist", tagline: "Next round is the bright one.", dims: [62, 56, 68, 70, 86], hashtag: "#ChipsOptimist", games: ["Plinko", "Festive Events", "Daily Spins"] },
-      { id: "survivor", name: "The Survivor", tagline: "Composed when the heat rises.", dims: [72, 85, 70, 82, 54], hashtag: "#ChipsSurvivor", games: ["Bankroll Challenges", "Stepped Multipliers", "Tables"] },
-      { id: "legend", name: "The Legend", tagline: "Built for the highlight reel.", dims: [96, 88, 90, 90, 88], hashtag: "#ChipsLegend", games: ["Hall of Fame Runs", "VIP Showdowns", "Flagship Slots"] }
+      { id: 'high-roller', name: 'The High Roller', row: 1, col: 1, accent: '#e040fb', tagline: 'Big plays. Bigger vibes.', description: 'Bold choices and high-stakes energy. You show up for unforgettable table moments and confident swings.', hashtag: '#ChipsHighRoller', games: ['VIP Tables', 'High-Limit Blackjack', 'Feature Buy Slots'], dims: [95, 72, 88, 60, 74] },
+      { id: 'strategist', name: 'The Strategist', row: 1, col: 2, accent: '#9b5cff', tagline: 'Every move has a reason.', description: 'You read patterns, manage bankroll rhythms, and prefer calculated decisions over impulse.', hashtag: '#ChipsStrategist', games: ['Blackjack', 'Baccarat', 'Crash Controls'], dims: [58, 96, 65, 84, 52] },
+      { id: 'risk-taker', name: 'The Risk Taker', row: 1, col: 3, accent: '#f97316', tagline: 'Comfort zones are optional.', description: 'Adrenaline fuels your sessions. You gravitate toward volatile multipliers and fearless timing.', hashtag: '#ChipsRiskTaker', games: ['Crash', 'High-Volatility Slots', 'Dice Multipliers'], dims: [90, 50, 98, 55, 68] },
+      { id: 'casual-enjoyer', name: 'The Casual Enjoyer', row: 1, col: 4, accent: '#38bdf8', tagline: 'Good pace, zero pressure.', description: 'You treat sessions like a relaxed hangout, enjoying crisp visuals and low-pressure entertainment.', hashtag: '#ChipsCasualEnjoyer', games: ['Plinko', 'Classic Slots', 'Wheel Games'], dims: [35, 55, 32, 76, 72] },
+      { id: 'social-player', name: 'The Social Player', row: 1, col: 5, accent: '#ec4899', tagline: 'Better when the room is loud.', description: 'Shared hype, community banter, and group streaks make every round more memorable.', hashtag: '#ChipsSocialPlayer', games: ['Live Game Shows', 'Chat Events', 'Multiplayer Tables'], dims: [64, 48, 62, 66, 98] },
+      { id: 'reward-seeker', name: 'The Reward Seeker', row: 2, col: 1, accent: '#facc15', tagline: 'Always eyeing the next perk.', description: 'Rakeback, missions, loyalty tiers, and bonus milestones sit right at the center of your radar.', hashtag: '#ChipsRewardSeeker', games: ['Bonus Hunt Slots', 'Challenges', 'Promo Drops'], dims: [70, 76, 66, 72, 74] },
+      { id: 'chaser', name: 'The Chaser', row: 2, col: 2, accent: '#f43f5e', tagline: 'One more spin till it hits.', description: 'Relentless focus when a streak is brewing. You stay locked in until the session feels complete.', hashtag: '#ChipsChaser', games: ['Hold & Win Slots', 'Multiplier Drops', 'Turbo Rounds'], dims: [82, 46, 92, 42, 60] },
+      { id: 'adventurer', name: 'The Adventurer', row: 2, col: 3, accent: '#34d399', tagline: 'New themes, new horizons.', description: 'You love discovering fresh themes, experimental formats, and uncharted corners of the lobby.', hashtag: '#ChipsAdventurer', games: ['Adventure Slots', 'New Releases', 'Quest Events'], dims: [68, 64, 78, 86, 70] },
+      { id: 'analyst', name: 'The Analyst', row: 2, col: 4, accent: '#60a5fa', tagline: 'Patterns before instincts.', description: 'Edge cases, house-edge comparisons, and disciplined stop points define how you approach play.', hashtag: '#ChipsAnalyst', games: ['Provably Fair Originals', 'Table Stats', 'Roulette'], dims: [52, 98, 54, 90, 40] },
+      { id: 'dreamer', name: 'The Dreamer', row: 2, col: 5, accent: '#818cf8', tagline: 'Chasing cinema moments.', description: 'Atmosphere, storytelling, and imaginative bonus rounds matter just as much as the outcome.', hashtag: '#ChipsDreamer', games: ['Story Slots', 'Jackpot Showcases', 'Night Sessions'], dims: [66, 44, 76, 82, 64] },
+      { id: 'joker', name: 'The Joker', row: 3, col: 1, accent: '#a855f7', tagline: 'Plot twists keep it alive.', description: 'Playful, unpredictable, and always ready with a punchline when the table swings.', hashtag: '#ChipsJoker', games: ['Crazy Time Style', 'Mines', 'Wildcard Originals'], dims: [74, 52, 84, 62, 88] },
+      { id: 'comeback-kid', name: 'The Comeback Kid', row: 3, col: 2, accent: '#fb7185', tagline: 'Never count out the final hand.', description: 'Resilience is your signature. You thrive on late-session turnarounds and clutch recoveries.', hashtag: '#ChipsComebackKid', games: ['Double-Up Rounds', 'Tournament Finales', 'Blackjack'], dims: [80, 66, 86, 58, 76] },
+      { id: 'minimalist', name: 'The Minimalist', row: 3, col: 3, accent: '#94a3b8', tagline: 'Clean UI, sharp focus.', description: 'Simple rules, fast clarity, and focused sessions without unnecessary distractions.', hashtag: '#ChipsMinimalist', games: ['Dice', 'Limbo', 'Single-Table Cards'], dims: [45, 84, 40, 88, 35] },
+      { id: 'maximizer', name: 'The Maximizer', row: 3, col: 4, accent: '#c084fc', tagline: 'Value squeezed to the last drop.', description: 'You stack promos, time sessions smartly, and squeeze maximum value out of every feature.', hashtag: '#ChipsMaximizer', games: ['VIP Reloads', 'Rakeback Races', 'Bonus Buys'], dims: [84, 88, 74, 78, 58] },
+      { id: 'loyalist', name: 'The Loyalist', row: 3, col: 5, accent: '#fbbf24', tagline: 'Day-one energy, every time.', description: 'Consistency builds your reputation. You stick with trusted formats and long-term communities.', hashtag: '#ChipsLoyalist', games: ['Signature Originals', 'VIP Tiers', 'Community Clubs'], dims: [62, 74, 48, 80, 84] },
+      { id: 'degen', name: 'The Degen', row: 4, col: 1, accent: '#e879f9', tagline: 'Pure chaos, zero filter.', description: 'Unfiltered degen folklore. You embrace wild swings, instant auto-bets, and zero hesitation.', hashtag: '#ChipsDegen', games: ['Extreme Volatility', 'Instant Originals', 'Flash Drops'], dims: [92, 34, 99, 44, 82] },
+      { id: 'vip', name: 'The VIP', row: 4, col: 2, accent: '#f59e0b', tagline: 'Elevated room, effortless poise.', description: 'You value tailored service, polished presentation, and high-tier rooms built for composure.', hashtag: '#ChipsVIP', games: ['Private Tables', 'Concierge Events', 'High-Limit Roulette'], dims: [94, 78, 66, 75, 78] },
+      { id: 'gamer', name: 'The Gamer', row: 4, col: 3, accent: '#22d3ee', tagline: 'Mechanics, reflexes, mastery.', description: 'Skill trees, interactive rounds, and arcade reflexes keep you hooked longer than static reels.', hashtag: '#ChipsGamer', games: ['Mines', 'Crash', 'Skill-Feel Originals'], dims: [70, 82, 76, 85, 72] },
+      { id: 'collector', name: 'The Collector', row: 4, col: 4, accent: '#a78bfa', tagline: 'Every badge tells a story.', description: 'Completionist energy drives you to gather achievements, seasonal drops, and rare moments.', hashtag: '#ChipsCollector', games: ['Achievement Hunts', 'Seasonal Sets', 'Slot Collections'], dims: [60, 80, 52, 92, 68] },
+      { id: 'explorer', name: 'The Explorer', row: 4, col: 5, accent: '#38bdf8', tagline: 'Map first, settle never.', description: 'Curious by nature, you test custom seeds, fresh providers, and unconventional setups.', hashtag: '#ChipsExplorer', games: ['Provider Showcase', 'New Mechanics', 'Cross-Game Runs'], dims: [64, 68, 74, 95, 62] },
+      { id: 'socialite', name: 'The Socialite', row: 5, col: 1, accent: '#f472b6', tagline: 'Spotlight follows the crew.', description: 'You bring celebratory energy to streams, group chats, and shared milestone wins.', hashtag: '#ChipsSocialite', games: ['Live Hosts', 'Squad Drops', 'Discord Showcases'], dims: [76, 50, 64, 64, 99] },
+      { id: 'purist', name: 'The Purist', row: 5, col: 2, accent: '#cbd5e1', tagline: 'Classic rules, timeless craft.', description: 'Timeless rules, transparent odds, and classic table etiquette without gimmicks.', hashtag: '#ChipsPurist', games: ['European Roulette', 'Classic Blackjack', 'Baccarat'], dims: [56, 86, 44, 86, 42] },
+      { id: 'optimist', name: 'The Optimist', row: 5, col: 3, accent: '#fde047', tagline: 'Next round is the bright one.', description: 'Upbeat perspective and contagious morale keep your sessions bright no matter the variance.', hashtag: '#ChipsOptimist', games: ['Plinko', 'Festive Events', 'Daily Spins'], dims: [62, 56, 68, 70, 86] },
+      { id: 'survivor', name: 'The Survivor', row: 5, col: 4, accent: '#fb923c', tagline: 'Composed when the heat rises.', description: 'Calm under pressure with tight limits and steady discipline when volatility spikes.', hashtag: '#ChipsSurvivor', games: ['Bankroll Challenges', 'Stepped Multipliers', 'Tables'], dims: [72, 85, 70, 82, 54] },
+      { id: 'legend', name: 'The Legend', row: 5, col: 5, accent: '#d946ef', tagline: 'Built for the highlight reel.', description: 'A balanced blend of poise, conviction, and community recognition that defines veterans.', hashtag: '#ChipsLegend', games: ['Hall of Fame Runs', 'VIP Showdowns', 'Flagship Slots'], dims: [96, 88, 90, 90, 88] },
     ];
 
-    const DIM_LABELS = ["Stakes", "Strategy", "Thrill", "Curiosity", "Social"];
+    const AVATAR_MAPPING = {
+      version: '1.0.0',
+      sourceRoster: './assets/player-dna/source/player-dna-master-roster.png',
+      grid: '5x5',
+      strategy: 'independent-file-with-session-crop-and-svg-fallback',
+      archetypes: ARCHETYPES.map((a) => ({
+        id: a.id,
+        name: a.name,
+        gridPosition: { row: a.row, col: a.col },
+        avatarFilename: `${a.id}.png`,
+        pngPath: `./assets/player-dna/avatars/${a.id}.png`,
+        webpPath: `./assets/player-dna/avatars/${a.id}.webp`,
+        accentHex: a.accent,
+        hashtag: a.hashtag,
+      })),
+    };
 
-    const QUESTIONS = [
-      { q: "How do you usually kick off a session?", opts: [
-        { label: "Straight into high-stakes action", target: "high-roller" },
-        { label: "Check rules, odds, and pacing first", target: "strategist" },
-        { label: "Test a brand-new game I haven't touched", target: "explorer" },
-        { label: "See what's popping in chat with friends", target: "social-player" }
+    // Session-injected cropped portraits (from 5x5 Master Roster Slicer)
+    let sessionAvatarDataUrls = {};
+
+    // =========================================================================
+    // 2. QUIZ QUESTIONS (10 QUESTIONS, SCORING ALL 25 ARCHETYPES)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      { step: 1, hint: 'Session Kickoff', question: 'How do you usually kick off a session?', options: [
+        { label: 'Straight into high-stakes action', target: 'high-roller' },
+        { label: 'Check rules, odds, and pacing first', target: 'strategist' },
+        { label: 'Test a brand-new game I have not touched', target: 'explorer' },
+        { label: 'See what is popping in chat with friends', target: 'social-player' },
       ]},
-      { q: "What keeps you hooked the longest?", opts: [
-        { label: "Massive multiplier spikes & suspense", target: "risk-taker" },
-        { label: "Clean mechanics & consistent control", target: "minimalist" },
-        { label: "Rewards, missions, and milestones", target: "reward-seeker" },
-        { label: "Banter, clips, and shared hype", target: "socialite" }
+      { step: 2, hint: 'Core Retention', question: 'What keeps you hooked the longest?', options: [
+        { label: 'Massive multiplier spikes and suspense', target: 'risk-taker' },
+        { label: 'Clean mechanics and consistent control', target: 'minimalist' },
+        { label: 'Rewards, missions, and milestones', target: 'reward-seeker' },
+        { label: 'Banter, clips, and shared hype', target: 'socialite' },
       ]},
-      { q: "When a round goes sideways, what's your move?", opts: [
-        { label: "Stay calm and stick to the plan", target: "survivor" },
-        { label: "Run it back for the comeback story", target: "comeback-kid" },
-        { label: "Pivot to a relaxed side game", target: "casual-enjoyer" },
-        { label: "Send one unhinged Hail Mary", target: "degen" }
+      { step: 3, hint: 'Variance Response', question: 'When a round goes sideways, what is your move?', options: [
+        { label: 'Stay calm and stick to the plan', target: 'survivor' },
+        { label: 'Run it back for the comeback story', target: 'comeback-kid' },
+        { label: 'Pivot to a relaxed side game', target: 'casual-enjoyer' },
+        { label: 'Send one unhinged Hail Mary', target: 'degen' },
       ]},
-      { q: "Which identity sounds closest to your vibe?", opts: [
-        { label: "Quietly sharp & data-minded", target: "analyst" },
-        { label: "Polished & VIP-minded", target: "vip" },
-        { label: "Unpredictable & playful", target: "joker" },
-        { label: "Iconic & all-around", target: "legend" }
+      { step: 4, hint: 'Identity Framing', question: 'Which identity sounds closest to your vibe?', options: [
+        { label: 'Quietly sharp and data-minded', target: 'analyst' },
+        { label: 'Polished and VIP-minded', target: 'vip' },
+        { label: 'Unpredictable and playful', target: 'joker' },
+        { label: 'Iconic and all-around', target: 'legend' },
       ]},
-      { q: "What do you want people to notice when you share your card?", opts: [
-        { label: "My taste for classics", target: "purist" },
-        { label: "My collection & completion streak", target: "collector" },
-        { label: "My fearless energy", target: "chaser" },
-        { label: "My good vibes", target: "optimist" }
-      ]}
+      { step: 5, hint: 'Social Signal', question: 'What do you want people to notice when you share your card?', options: [
+        { label: 'My taste for classics', target: 'purist' },
+        { label: 'My collection and completion streak', target: 'collector' },
+        { label: 'My fearless energy', target: 'chaser' },
+        { label: 'My good vibes', target: 'optimist' },
+      ]},
+      { step: 6, hint: 'Promo Strategy', question: 'How do you approach bonuses, promos, and reloads?', options: [
+        { label: 'Calculate every angle for max value', target: 'maximizer' },
+        { label: 'Claim the perks and hunt challenges', target: 'reward-seeker' },
+        { label: 'Stick to the core room I already know', target: 'loyalist' },
+        { label: 'Skip the fine print and just play', target: 'dreamer' },
+      ]},
+      { step: 7, hint: 'Table Tempo', question: 'What is your ideal table or game pace?', options: [
+        { label: 'Fast, snappy, and mechanical', target: 'gamer' },
+        { label: 'Measured, disciplined, and calculated', target: 'strategist' },
+        { label: 'High-ceiling swings with zero brakes', target: 'risk-taker' },
+        { label: 'Easygoing and low-stress', target: 'casual-enjoyer' },
+      ]},
+      { step: 8, hint: 'Game Discovery', question: 'How do you pick a new title to try?', options: [
+        { label: 'Art, lore, and atmosphere', target: 'dreamer' },
+        { label: 'Provably fair math and transparency', target: 'analyst' },
+        { label: 'Whatever everyone in the room is sweating', target: 'social-player' },
+        { label: 'Fresh releases and map-clearing', target: 'adventurer' },
+      ]},
+      { step: 9, hint: 'Post-Hit Instinct', question: 'After a big hit, what happens next?', options: [
+        { label: 'Press it higher while the room is hot', target: 'high-roller' },
+        { label: 'Lock discipline and protect the run', target: 'survivor' },
+        { label: 'Clip it and drop it for the squad', target: 'socialite' },
+        { label: 'Try one wild side bet for laughs', target: 'joker' },
+      ]},
+      { step: 10, hint: 'Mindset Finale', question: 'Which statement fits your Chips.gg mindset best?', options: [
+        { label: 'Built for the highlight reel', target: 'legend' },
+        { label: 'Classic rules, timeless craft', target: 'purist' },
+        { label: 'Every badge tells a story', target: 'collector' },
+        { label: 'Next round is the bright one', target: 'optimist' },
+      ]},
     ];
 
-    const DIM_NAMES = ["Stakes", "Strategy", "Thrill", "Curiosity", "Social"];
-
-    let primaryArch = ARCHETYPES[0];
-    let secondaryArch = ARCHETYPES[1];
-    let scores = Object.fromEntries(ARCHETYPES.map(a => [a.id, 0]));
-    let quizAnswers = [];
-    let currentQ = 0;
-    let heroImgEl = new Image();
-
-    function svgFallbackDataUri(name) {
-      const initials = name.replace(/^The\s+/i, "").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    // =========================================================================
+    // 3. AVATAR RENDERING (SESSION CROP -> ./assets/... -> SVG FALLBACK)
+    // =========================================================================
+    function svgFallbackDataUri(archetype) {
+      const initials = archetype.name.replace(/^The\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b0764"/><stop offset="100%" stop-color="#831843"/></linearGradient></defs>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2e1065"/><stop offset="100%" stop-color="#831843"/></linearGradient></defs>
         <rect width="512" height="512" rx="48" fill="url(#g)"/>
         <circle cx="256" cy="215" r="96" fill="rgba(255,255,255,0.14)"/>
-        <text x="256" y="242" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="84" font-weight="700">${initials}</text>
-        <text x="256" y="388" text-anchor="middle" fill="#f5d0fe" font-family="Arial,sans-serif" font-size="26" font-weight="600">${name}</text>
+        <text x="256" y="244" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="84" font-weight="800">${initials}</text>
+        <text x="256" y="388" text-anchor="middle" fill="#f5d0fe" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="700">${archetype.name}</text>
       </svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    function avatarUrl(slug) {
-      return `${AVATAR_BASE}${slug}.png`;
+    function getAvatarSrc(archetype) {
+      return sessionAvatarDataUrls[archetype.id] || `./assets/player-dna/avatars/${archetype.id}.png`;
     }
 
-    function selectArchetype(primaryId, secondaryId = null) {
-      primaryArch = ARCHETYPES.find(a => a.id === primaryId) || ARCHETYPES[0];
-      if (secondaryId && secondaryId !== primaryArch.id) {
-        secondaryArch = ARCHETYPES.find(a => a.id === secondaryId) || ARCHETYPES[1];
-      } else {
-        const idx = ARCHETYPES.findIndex(a => a.id === primaryArch.id);
-        secondaryArch = ARCHETYPES[(idx + 1) % ARCHETYPES.length];
-      }
-      renderResult();
+    function renderArchetypeAvatar(archetype, sizeClass = 'w-full h-full') {
+      const fallback = svgFallbackDataUri(archetype);
+      const src = getAvatarSrc(archetype);
+      return `<img src="${src}" alt="${archetype.name} portrait" loading="lazy" class="${sizeClass} object-cover rounded-2xl bg-abyss" onerror="this.onerror=null;this.src='${fallback}';" />`;
     }
 
-    function renderResult() {
-      const url = avatarUrl(primaryArch.id);
-      const fallback = svgFallbackDataUri(primaryArch.name);
+    // =========================================================================
+    // 4. STATE & SCORING ENGINE (10-QUESTION 25-ARCHETYPE MATCHING)
+    // =========================================================================
+    const STORAGE_KEY = 'chips_player_dna_state_v2';
 
-      const hero = document.getElementById("heroAvatar");
-      hero.onerror = () => { hero.onerror = null; hero.src = fallback; };
-      hero.src = url;
-      hero.alt = primaryArch.name;
+    let state = {
+      stepIndex: 0,
+      answers: {}, // { [stepIndex]: optionIndex }
+      result: null, // { scores, archetypeCounts, primaryId, secondaryId }
+      statsConsent: false,
+    };
 
-      document.getElementById("archName").textContent = primaryArch.name;
-      document.getElementById("archTagline").textContent = `"${primaryArch.tagline}"`;
-      document.getElementById("archDesc").textContent =
-        `Primary DNA: ${primaryArch.name} paired with ${secondaryArch.name} undertones. Built for players who bring ${primaryArch.tagline.toLowerCase()}`;
-      document.getElementById("secondaryBadge").textContent = `Secondary: ${secondaryArch.name}`;
-      document.getElementById("nutshellText").textContent =
-        `${primaryArch.name} — ${primaryArch.tagline} Secondary blend: ${secondaryArch.name}.`;
-      document.getElementById("archHashtag").textContent = primaryArch.hashtag;
-      document.getElementById("heroCaption").textContent = `${primaryArch.name} · Primary DNA`;
-      document.getElementById("heroPath").textContent = url;
-
-      const dimsEl = document.getElementById("dimensionsList");
-      dimsEl.innerHTML = "";
-      primaryArch.dims.forEach((val, i) => {
-        const row = document.createElement("div");
-        row.className = "dim-row";
-        row.innerHTML = `<span>${DIM_NAMES[i]}</span><div class="bar"><i style="width:${val}%"></i></div><strong>${val}%</strong>`;
-        dimsEl.appendChild(row);
-      });
-
-      drawRadar(primaryArch.dims);
-
-      const gamesGrid = document.getElementById("gamesGrid");
-      gamesGrid.innerHTML = "";
-      primaryArch.games.forEach(g => {
-        const div = document.createElement("div");
-        div.className = "card";
-        div.style.padding = "14px";
-        div.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">${g}</div><div class="muted" style="font-size:13px;">Matches ${primaryArch.name}'s stated session preferences.</div>`;
-        gamesGrid.appendChild(div);
-      });
-
-      const shareUrl = `${location.origin}${location.pathname}?dna=${primaryArch.id}&sec=${secondaryArch.id}`;
-      const shareText = `My Chips.gg Player DNA is ${primaryArch.name} (Secondary: ${secondaryArch.name}) ${primaryArch.hashtag}`;
-      document.getElementById("btnShareX").href = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
-      document.getElementById("btnShareTg").href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
-
-      heroImgEl = new Image();
-      heroImgEl.crossOrigin = "anonymous";
-      heroImgEl.onload = () => drawShareCard(heroImgEl);
-      heroImgEl.onerror = () => {
-        const fb = new Image();
-        fb.onload = () => drawShareCard(fb);
-        fb.src = fallback;
-      };
-      heroImgEl.src = url;
-      drawShareCard(null);
-      renderRoster();
-    }
-
-    function drawRadar(dims) {
-      const canvas = document.getElementById("radarCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width, h = canvas.height;
-      const cx = w / 2, cy = h / 2 + 8, r = 104;
-      ctx.clearRect(0, 0, w, h);
-
-      for (let ring = 1; ring <= 4; ring++) {
-        const rr = (r * ring) / 4;
-        ctx.beginPath();
-        for (let i = 0; i < 5; i++) {
-          const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-          const x = cx + Math.cos(ang) * rr;
-          const y = cy + Math.sin(ang) * rr;
-          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state.stepIndex = Number.isInteger(parsed.stepIndex) ? Math.min(Math.max(parsed.stepIndex, 0), QUIZ_QUESTIONS.length - 1) : 0;
+          state.answers = parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {};
+          state.result = parsed.result || null;
+          state.statsConsent = Boolean(parsed.statsConsent);
         }
-        ctx.closePath();
-        ctx.strokeStyle = "rgba(255,255,255,0.14)";
-        ctx.stroke();
+      } catch (err) {
+        console.warn('Could not restore saved Player DNA state:', err);
       }
-
-      ctx.beginPath();
-      dims.forEach((val, i) => {
-        const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-        const rr = (r * val) / 100;
-        const x = cx + Math.cos(ang) * rr;
-        const y = cy + Math.sin(ang) * rr;
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-      ctx.fillStyle = "rgba(168, 85, 247, 0.34)";
-      ctx.strokeStyle = "#f0abfc";
-      ctx.lineWidth = 2.5;
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "600 12px Inter, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      DIM_NAMES.forEach((label, i) => {
-        const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-        const x = cx + Math.cos(ang) * (r + 24);
-        const y = cy + Math.sin(ang) * (r + 24) + 4;
-        ctx.fillText(`${label} (${dims[i]}%)`, x, y);
-      });
     }
 
-    function drawShareCard(avatarImg) {
-      const c = document.getElementById("shareCanvas");
-      const ctx = c.getContext("2d");
-      const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
-      grad.addColorStop(0, "#0b091d");
-      grad.addColorStop(0.55, "#230c47");
-      grad.addColorStop(1, "#4a0e4e");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, c.width, c.height);
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not persist Player DNA state:', err);
+      }
+    }
 
-      ctx.strokeStyle = "rgba(240, 171, 252, 0.45)";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
+    function calculateQuizResult(answers) {
+      const counts = Object.fromEntries(ARCHETYPES.map((a) => [a.id, 0]));
+      const dimSums = [0, 0, 0, 0, 0];
+      let answeredCount = 0;
 
-      ctx.fillStyle = "#f5d0fe";
-      ctx.font = "800 26px Inter, system-ui, sans-serif";
-      ctx.fillText("CHIPS.GG  |  PLAYER DNA", 60, 82);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 58px Inter, system-ui, sans-serif";
-      ctx.fillText(primaryArch.name.toUpperCase(), 60, 168);
-
-      ctx.fillStyle = "#f0abfc";
-      ctx.font = "600 30px Inter, system-ui, sans-serif";
-      ctx.fillText(`"${primaryArch.tagline}"`, 60, 218);
-
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "500 24px Inter, system-ui, sans-serif";
-      ctx.fillText(`Secondary DNA: ${secondaryArch.name}`, 60, 268);
-
-      primaryArch.dims.forEach((v, i) => {
-        const y = 325 + i * 44;
-        ctx.fillStyle = "#e2e8f0";
-        ctx.font = "600 21px Inter, system-ui, sans-serif";
-        ctx.fillText(`${DIM_NAMES[i]}: ${v}%`, 60, y);
-        ctx.fillStyle = "rgba(255,255,255,0.14)";
-        ctx.fillRect(260, y - 18, 360, 20);
-        ctx.fillStyle = "#c084fc";
-        ctx.fillRect(260, y - 18, (360 * v) / 100, 20);
+      QUIZ_QUESTIONS.forEach((q, idx) => {
+        const optIdx = answers[idx];
+        if (optIdx === undefined || !q.options[optIdx]) return;
+        const targetId = q.options[optIdx].target;
+        counts[targetId] = (counts[targetId] || 0) + 1;
+        const targetArch = ARCHETYPES.find((a) => a.id === targetId) || ARCHETYPES[0];
+        targetArch.dims.forEach((v, dIdx) => { dimSums[dIdx] += v; });
+        answeredCount += 1;
       });
 
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "700 26px Inter, system-ui, sans-serif";
-      ctx.fillText(primaryArch.hashtag, 60, 575);
+      const ranked = ARCHETYPES.map((arch) => ({
+        archetype: arch,
+        count: counts[arch.id] || 0,
+      })).sort((a, b) => b.count - a.count);
+
+      const primary = ranked[0].archetype;
+      const secondaryCandidate = ranked.find((r) => r.archetype.id !== primary.id);
+      const secondary = secondaryCandidate ? secondaryCandidate.archetype : ARCHETYPES[1];
+
+      const scores = {};
+      DIMENSIONS.forEach((d, idx) => {
+        scores[d.key] = answeredCount > 0 ? Math.round(dimSums[idx] / answeredCount) : primary.dims[idx];
+      });
+
+      return { scores, archetypeCounts: counts, primaryId: primary.id, secondaryId: secondary.id };
+    }
+
+    function computeAndStoreResult() {
+      state.result = calculateQuizResult(state.answers);
+      saveState();
+      return state.result;
+    }
+
+    // =========================================================================
+    // 5. TOAST & NAVIGATION HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      const msg = document.getElementById('toastMessage');
+      msg.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    function showSection(sectionId) {
+      ['quizSection', 'resultsSection', 'rosterSection'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== sectionId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. QUIZ RENDERING
+    // =========================================================================
+    function renderHeroShowcase() {
+      const featured = ARCHETYPES[0];
+      document.getElementById('heroShowcaseAvatar').innerHTML = renderArchetypeAvatar(featured);
+      document.getElementById('heroShowcaseName').textContent = featured.name;
+      document.getElementById('heroShowcaseTagline').textContent = featured.tagline;
+      document.getElementById('viewSavedResultBtn').classList.toggle('hidden', !state.result);
+    }
+
+    function renderQuizStep() {
+      const q = QUIZ_QUESTIONS[state.stepIndex];
+      const total = QUIZ_QUESTIONS.length;
+      const selectedOpt = state.answers[state.stepIndex];
+
+      document.getElementById('stepBadge').textContent = `STEP ${q.step} OF ${total}`;
+      document.getElementById('quizDimensionHint').textContent = q.hint;
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('quizProgressBar').style.width = `${((state.stepIndex + 1) / total) * 100}%`;
+
+      const optionsGrid = document.getElementById('optionsGrid');
+      optionsGrid.innerHTML = q.options
+        .map((opt, idx) => {
+          const isSelected = selectedOpt === idx;
+          return `
+            <button type="button" data-opt-index="${idx}" class="chip-option ${isSelected ? 'selected' : ''} text-left p-4 rounded-2xl bg-abyss/85 border border-white/15 flex items-center justify-between gap-3">
+              <span class="text-sm sm:text-base font-semibold text-white">${opt.label}</span>
+              <span class="w-5 h-5 rounded-full border ${isSelected ? 'border-magenta bg-magenta' : 'border-white/30'} flex-shrink-0"></span>
+            </button>
+          `;
+        })
+        .join('');
+
+      optionsGrid.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const optIdx = Number(btn.getAttribute('data-opt-index'));
+          state.answers[state.stepIndex] = optIdx;
+          saveState();
+          renderQuizStep();
+          if (state.stepIndex < total - 1) {
+            setTimeout(() => {
+              state.stepIndex += 1;
+              saveState();
+              renderQuizStep();
+            }, 180);
+          } else {
+            computeAndStoreResult();
+            renderResults();
+            showSection('resultsSection');
+            showToast('Player DNA calculated.');
+          }
+        });
+      });
+
+      document.getElementById('prevStepBtn').disabled = state.stepIndex === 0;
+      const nextBtn = document.getElementById('nextStepBtn');
+      const isLast = state.stepIndex === total - 1;
+      nextBtn.textContent = isLast ? 'Reveal My DNA' : 'Next Step';
+      nextBtn.disabled = selectedOpt === undefined;
+
+      const dots = document.getElementById('stepDots');
+      dots.innerHTML = QUIZ_QUESTIONS.map((_, i) => {
+        const done = state.answers[i] !== undefined;
+        const active = i === state.stepIndex;
+        return `<span class="h-2 rounded-full transition-all ${active ? 'w-6 bg-magenta' : done ? 'w-2 bg-neon' : 'w-2 bg-white/20'}"></span>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. RADAR CHART & RESULTS RENDERING
+    // =========================================================================
+    function buildRadarSvg(scores) {
+      const size = 360;
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = 122;
+      const count = DIMENSIONS.length;
+
+      const pointAt = (index, ratio) => {
+        const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
+        return [cx + Math.cos(angle) * maxR * ratio, cy + Math.sin(angle) * maxR * ratio];
+      };
+
+      const rings = [0.25, 0.5, 0.75, 1]
+        .map((r) => {
+          const pts = DIMENSIONS.map((_, i) => pointAt(i, r).join(',')).join(' ');
+          return `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />`;
+        })
+        .join('');
+
+      const axes = DIMENSIONS.map((d, i) => {
+        const [x, y] = pointAt(i, 1);
+        const [lx, ly] = pointAt(i, 1.24);
+        return `
+          <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(155,92,255,0.28)" stroke-width="1" />
+          <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="11" font-weight="700">${d.label}</text>
+        `;
+      }).join('');
+
+      const dataPoints = DIMENSIONS.map((d, i) => pointAt(i, (scores[d.key] ?? 50) / 100));
+      const polyPts = dataPoints.map((p) => p.join(',')).join(' ');
+      const dots = dataPoints.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#e040fb" stroke="#ffffff" stroke-width="1.5" />`).join('');
+
+      return `
+        <svg viewBox="0 0 ${size} ${size}" class="w-full h-full" role="img" aria-label="Five-axis Player DNA radar chart">
+          ${rings}
+          ${axes}
+          <polygon points="${polyPts}" fill="rgba(224,64,251,0.28)" stroke="#e040fb" stroke-width="2.5" />
+          ${dots}
+        </svg>
+      `;
+    }
+
+    function renderResults(overridePrimaryId = null) {
+      if (!state.result) computeAndStoreResult();
+      const { scores, primaryId, secondaryId } = state.result;
+      const activePrimaryId = overridePrimaryId || primaryId;
+      const primary = ARCHETYPES.find((a) => a.id === activePrimaryId) || ARCHETYPES[0];
+      const secondary = ARCHETYPES.find((a) => a.id === secondaryId && a.id !== primary.id)
+        || ARCHETYPES[(ARCHETYPES.findIndex((a) => a.id === primary.id) + 1) % ARCHETYPES.length];
+
+      document.getElementById('resultAvatarContainer').innerHTML = renderArchetypeAvatar(primary);
+      document.getElementById('resultPrimaryCode').textContent = primary.id;
+      document.getElementById('resultAvatarSourceLabel').textContent = sessionAvatarDataUrls[primary.id]
+        ? 'Live sliced portrait from 5x5 roster'
+        : `./assets/player-dna/avatars/${primary.id}.png`;
+      document.getElementById('resultSecondaryBadge').textContent = `Secondary DNA: ${secondary.name}`;
+      document.getElementById('resultPrimaryName').textContent = primary.name.toUpperCase();
+      document.getElementById('resultTagline').textContent = primary.tagline;
+      document.getElementById('resultDescription').textContent = primary.description;
+
+      const displayScores = overridePrimaryId
+        ? Object.fromEntries(DIMENSIONS.map((d, i) => [d.key, primary.dims[i]]))
+        : scores;
+
+      document.getElementById('radarChartWrap').innerHTML = buildRadarSvg(displayScores);
+      document.getElementById('dimensionsList').innerHTML = DIMENSIONS.map((d) => {
+        const val = displayScores[d.key] ?? 50;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="font-bold text-white">${d.label}</span>
+              <span class="font-mono font-bold text-purple-200">${val}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-abyss overflow-hidden border border-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-neon to-magenta" style="width: ${val}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('matchingGamesGrid').innerHTML = primary.games
+        .map((game, idx) => `
+          <div class="p-4 rounded-2xl bg-abyss/80 border border-neon/25 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-magenta">Match 0${idx + 1}</span>
+              <span class="text-[11px] text-slate-400">Preference Fit</span>
+            </div>
+            <h4 class="font-extrabold text-white text-base">${game}</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">Aligned with ${primary.name} pacing and style preferences.</p>
+          </div>
+        `)
+        .join('');
+
+      document.getElementById('nutshellTitle').textContent = primary.name.toUpperCase();
+      document.getElementById('nutshellTagline').textContent = primary.tagline;
+      document.getElementById('nutshellSummary').textContent = primary.description;
+      document.getElementById('nutshellHashtag').textContent = primary.hashtag;
+
+      document.getElementById('statsConsentCheckbox').checked = state.statsConsent;
+      updateShareLinks(primary, secondary);
+    }
+
+    // =========================================================================
+    // 8. 5x5 MASTER ROSTER SLICER (LIVE SESSION INJECTION + EXPORT)
+    // =========================================================================
+    let slicerImg = null;
+    let slicerCrops = {};
+
+    function getSlicerBoxes(W, H) {
+      const topPct = parseFloat(document.getElementById('slicerTopPct').value) / 100;
+      const rowGap = parseFloat(document.getElementById('slicerRowGap').value) / 100;
+      const cropH = parseFloat(document.getElementById('slicerCropH').value) / 100;
+      const colStarts = [0.025, 0.221, 0.417, 0.613, 0.809];
+      const colW = 0.166;
+      const boxes = [];
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const arch = ARCHETYPES[r * 5 + c];
+          boxes.push({
+            id: arch.id,
+            name: arch.name,
+            sx: colStarts[c] * W,
+            sy: (topPct + r * rowGap) * H,
+            sw: colW * W,
+            sh: cropH * H,
+          });
+        }
+      }
+      return boxes;
+    }
+
+    function runSlicerPreview() {
+      if (!slicerImg) return;
+      const overlay = document.getElementById('slicerOverlayCanvas');
+      const ctx = overlay.getContext('2d');
+      overlay.width = slicerImg.naturalWidth;
+      overlay.height = slicerImg.naturalHeight;
+      overlay.classList.remove('hidden');
+      ctx.drawImage(slicerImg, 0, 0);
+
+      const boxes = getSlicerBoxes(overlay.width, overlay.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(2, overlay.width * 0.003);
+
+      const temp = document.createElement('canvas');
+      temp.width = 512;
+      temp.height = 512;
+      const tctx = temp.getContext('2d');
+
+      slicerCrops = {};
+      const grid = document.getElementById('slicerPreviewGrid');
+      grid.innerHTML = '';
+
+      boxes.forEach((b) => {
+        ctx.strokeRect(b.sx, b.sy, b.sw, b.sh);
+        tctx.fillStyle = '#0a0c1c';
+        tctx.fillRect(0, 0, 512, 512);
+        const scale = Math.min(512 / b.sw, 512 / b.sh);
+        const dw = b.sw * scale;
+        const dh = b.sh * scale;
+        tctx.drawImage(slicerImg, b.sx, b.sy, b.sw, b.sh, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+        const dataUrl = temp.toDataURL('image/png');
+        slicerCrops[b.id] = dataUrl;
+
+        const tile = document.createElement('div');
+        tile.className = 'bg-panel p-1.5 rounded-xl border border-white/10 text-center';
+        tile.innerHTML = `<img src="${dataUrl}" alt="${b.name}" class="w-full aspect-square object-cover rounded-lg mb-1" /><div class="text-[10px] text-slate-300 truncate">${b.id}</div>`;
+        grid.appendChild(tile);
+      });
+
+      document.getElementById('applySlicedSessionBtn').disabled = false;
+      document.getElementById('exportSlicedPngsBtn').disabled = false;
+      document.getElementById('slicerStatus').textContent = '25 crops ready. Apply to app or export.';
+    }
+
+    // =========================================================================
+    // 9. SHAREABLE PLAYER DNA CARD (1200x630 CANVAS + SOCIAL LINKS)
+    // =========================================================================
+    function buildShareUrl(primaryId, secondaryId) {
+      const url = new URL(window.location.href.split('?')[0]);
+      url.searchParams.set('dna', primaryId);
+      url.searchParams.set('sec', secondaryId);
+      return url.toString();
+    }
+
+    function updateShareLinks(primary, secondary) {
+      const shareUrl = buildShareUrl(primary.id, secondary.id);
+      const text = `My Chips.gg Player DNA is ${primary.name} (Secondary: ${secondary.name}) ${primary.hashtag}`;
+      document.getElementById('shareXLink').href = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
+      document.getElementById('shareTelegramLink').href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
+    }
+
+    function drawShareCardCanvas() {
+      if (!state.result) computeAndStoreResult();
+      const { scores, primaryId, secondaryId } = state.result;
+      const primary = ARCHETYPES.find((a) => a.id === primaryId) || ARCHETYPES[0];
+      const secondary = ARCHETYPES.find((a) => a.id === secondaryId && a.id !== primary.id) || ARCHETYPES[1];
+
+      const canvas = document.getElementById('shareCardCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#090b16');
+      grad.addColorStop(0.55, '#1d0d3d');
+      grad.addColorStop(1, '#3b0d47');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(224, 64, 251, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, w - 40, h - 40);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 30px Inter, sans-serif';
+      ctx.fillText('CHIPS.GG  |  PLAYER DNA', 60, 80);
+
+      ctx.fillStyle = '#e040fb';
+      ctx.font = '800 20px Inter, sans-serif';
+      ctx.fillText(`SECONDARY DNA: ${secondary.name.toUpperCase()}`, 60, 118);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 54px Inter, sans-serif';
+      ctx.fillText(primary.name.toUpperCase(), 60, 184);
+
+      ctx.fillStyle = '#f0abfc';
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText(`"${primary.tagline}"`, 60, 228);
+
+      DIMENSIONS.forEach((d, idx) => {
+        const y = 285 + idx * 46;
+        const val = scores[d.key] ?? primary.dims[idx];
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 20px Inter, sans-serif';
+        ctx.fillText(`${d.label}: ${val}%`, 60, y + 16);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(260, y, 420, 20);
+        ctx.fillStyle = '#e040fb';
+        ctx.fillRect(260, y, (420 * val) / 100, 20);
+      });
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '800 24px Inter, sans-serif';
+      ctx.fillText(primary.hashtag, 60, 578);
 
       const boxX = 760, boxY = 115, boxS = 380;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxS, boxS, 28);
-      ctx.clip();
-      ctx.fillStyle = "#121029";
-      ctx.fillRect(boxX, boxY, boxS, boxS);
-      if (avatarImg) ctx.drawImage(avatarImg, boxX, boxY, boxS, boxS);
-      ctx.restore();
-      ctx.strokeStyle = "#e879f9";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxS, boxS, 28);
-      ctx.stroke();
+      const paintFrame = (imgObj) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxS, boxS, 28);
+        ctx.clip();
+        ctx.fillStyle = '#11152b';
+        ctx.fillRect(boxX, boxY, boxS, boxS);
+        if (imgObj) ctx.drawImage(imgObj, boxX, boxY, boxS, boxS);
+        ctx.restore();
+        ctx.strokeStyle = primary.accent;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxS, boxS, 28);
+        ctx.stroke();
+      };
+
+      paintFrame(null);
+      const portrait = new Image();
+      portrait.onload = () => paintFrame(portrait);
+      portrait.onerror = () => {
+        const fb = new Image();
+        fb.onload = () => paintFrame(fb);
+        fb.src = svgFallbackDataUri(primary);
+      };
+      portrait.src = getAvatarSrc(primary);
     }
 
-    function renderRoster() {
-      const grid = document.getElementById("rosterGrid");
-      grid.innerHTML = "";
-      ARCHETYPES.forEach(a => {
-        const item = document.createElement("div");
-        item.className = `roster-item ${a.id === primaryArch.id ? "active" : ""}`;
-        const img = document.createElement("img");
-        img.loading = "lazy";
-        img.alt = a.name;
-        img.onerror = () => { img.onerror = null; img.src = svgFallbackDataUri(a.name); };
-        img.src = avatarUrl(a.id);
-        item.appendChild(img);
-        const label = document.createElement("div");
-        label.style.fontSize = "12px";
-        label.style.fontWeight = "700";
-        label.textContent = a.name;
-        item.appendChild(label);
-        item.onclick = () => {
-          selectArchetype(a.id);
-          showView("result");
-        };
-        grid.appendChild(item);
-      });
-    }
-
-    function showView(view) {
-      document.getElementById("quizView").classList.toggle("hidden", view !== "quiz");
-      document.getElementById("resultView").classList.toggle("hidden", view !== "result");
-      document.getElementById("rosterView").classList.toggle("hidden", view !== "roster");
-    }
-
-    function startQuiz() {
-      currentQ = 0;
-      quizAnswers = [];
-      scores = Object.fromEntries(ARCHETYPES.map(a => [a.id, 0]));
-      showView("quiz");
-      renderQuestion();
-    }
-
-    function renderQuestion() {
-      const q = QUESTIONS[currentQ];
-      document.getElementById("quizStepLabel").textContent = `Question ${currentQ + 1} of ${QUESTIONS.length}`;
-      document.getElementById("quizQuestion").textContent = q.q;
-      const opts = document.getElementById("quizOptions");
-      opts.innerHTML = "";
-      q.opts.forEach(opt => {
-        const btn = document.createElement("button");
-        btn.className = "opt";
-        btn.textContent = opt.label;
-        btn.onclick = () => {
-          scores[opt.target] = (scores[opt.target] || 0) + 1;
-          quizAnswers.push(opt.target);
-          currentQ++;
-          if (currentQ < QUESTIONS.length) {
-            renderQuestion();
-          } else {
-            const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-            const p = ranked[0][0];
-            const s = ranked[1] && ranked[1][0] !== p ? ranked[1][0] : null;
-            selectArchetype(p, s);
-            showView("result");
-          }
-        };
-        opts.appendChild(btn);
-      });
-    }
-
-    document.getElementById("btnQuiz").onclick = startQuiz;
-    document.getElementById("btnRoster").onclick = () => showView("roster");
-    document.getElementById("btnBackToResult").onclick = () => showView("result");
-    document.getElementById("btnSkipToResult").onclick = () => showView("result");
-
-    document.getElementById("btnDownloadCard").onclick = () => {
-      const a = document.createElement("a");
-      a.download = `chips-player-dna-${primaryArch.id}.png`;
-      a.href = document.getElementById("shareCanvas").toDataURL("image/png");
-      a.click();
-      document.getElementById("shareStatus").textContent = "Downloaded Player DNA card.";
-    };
-
-    document.getElementById("btnCopyLink").onclick = async () => {
-      const url = `${location.origin}${location.pathname}?dna=${primaryArch.id}&sec=${secondaryArch.id}`;
-      await navigator.clipboard?.writeText(url);
-      document.getElementById("shareStatus").textContent = "Share link copied.";
-    };
-
-    document.getElementById("btnNativeShare").onclick = async () => {
-      const url = `${location.origin}${location.pathname}?dna=${primaryArch.id}&sec=${secondaryArch.id}`;
-      if (navigator.share) {
-        await navigator.share({ title: "Chips.gg Player DNA", text: `${primaryArch.name} ${primaryArch.hashtag}`, url });
-      } else {
-        document.getElementById("shareStatus").textContent = "Native share not supported on this browser; use Copy Share Link.";
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Copy failed in this browser.');
+      } finally {
+        document.body.removeChild(ta);
       }
-    };
+    }
 
-    const params = new URLSearchParams(location.search);
-    selectArchetype(params.get("dna") || "high-roller", params.get("sec") || "strategist");
+    // =========================================================================
+    // 10. ROSTER & CONFIG DRAWER
+    // =========================================================================
+    function renderRoster() {
+      const grid = document.getElementById('rosterGrid');
+      const currentPrimaryId = state.result?.primaryId || 'high-roller';
+      grid.innerHTML = ARCHETYPES.map((arch) => `
+        <button type="button" data-arch-id="${arch.id}" class="glass-card rounded-2xl p-3.5 text-left hover:border-magenta transition flex flex-col gap-2.5 group ${arch.id === currentPrimaryId ? 'ring-1 ring-magenta' : ''}">
+          <div class="aspect-square w-full rounded-xl overflow-hidden">${renderArchetypeAvatar(arch)}</div>
+          <div>
+            <div class="text-[10px] font-mono text-purple-300">R${arch.row}C${arch.col}</div>
+            <div class="text-sm font-extrabold text-white group-hover:text-magenta transition truncate">${arch.name}</div>
+            <div class="text-[11px] text-slate-400 truncate">${arch.tagline}</div>
+          </div>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-arch-id');
+          if (!state.result) computeAndStoreResult();
+          renderResults(id);
+          showSection('resultsSection');
+          showToast(`Viewing ${id}`);
+        });
+      });
+    }
+
+    function renderConfigDrawer() {
+      const tbody = document.getElementById('mappingTableBody');
+      tbody.innerHTML = AVATAR_MAPPING.archetypes
+        .map((item, i) => `
+          <tr>
+            <td class="p-3 font-mono text-slate-400">${i + 1}</td>
+            <td class="p-3 font-bold text-white">${item.name}</td>
+            <td class="p-3 font-mono text-purple-200">${item.id}</td>
+            <td class="p-3 font-mono text-[11px] text-slate-400">${item.pngPath}</td>
+          </tr>
+        `)
+        .join('');
+      document.getElementById('mappingJsonWrap').textContent = JSON.stringify(AVATAR_MAPPING, null, 2);
+    }
+
+    // =========================================================================
+    // 11. EVENT WIRING & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById('brandHomeBtn').addEventListener('click', () => showSection('quizSection'));
+      document.getElementById('navQuizBtn').addEventListener('click', () => showSection('quizSection'));
+      document.getElementById('navRosterBtn').addEventListener('click', () => showSection('rosterSection'));
+      document.getElementById('backFromRosterBtn').addEventListener('click', () => showSection(state.result ? 'resultsSection' : 'quizSection'));
+
+      document.getElementById('startOrResumeQuizBtn').addEventListener('click', () => {
+        showSection('quizSection');
+        document.getElementById('quizCard').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      document.getElementById('viewSavedResultBtn').addEventListener('click', () => {
+        renderResults();
+        showSection('resultsSection');
+      });
+
+      document.getElementById('previewRandomArchetypeBtn').addEventListener('click', () => {
+        const pick = ARCHETYPES[Math.floor(Math.random() * ARCHETYPES.length)];
+        if (!state.result) computeAndStoreResult();
+        renderResults(pick.id);
+        showSection('resultsSection');
+        showToast(`Sampled ${pick.name}`);
+      });
+
+      document.getElementById('prevStepBtn').addEventListener('click', () => {
+        if (state.stepIndex > 0) {
+          state.stepIndex -= 1;
+          saveState();
+          renderQuizStep();
+        }
+      });
+
+      document.getElementById('nextStepBtn').addEventListener('click', () => {
+        if (state.stepIndex < QUIZ_QUESTIONS.length - 1) {
+          state.stepIndex += 1;
+          saveState();
+          renderQuizStep();
+        } else {
+          computeAndStoreResult();
+          renderResults();
+          showSection('resultsSection');
+          showToast('Player DNA revealed.');
+        }
+      });
+
+      document.getElementById('resetQuizBtn').addEventListener('click', () => {
+        state.answers = {};
+        state.stepIndex = 0;
+        saveState();
+        renderQuizStep();
+        showToast('Quiz answers reset.');
+      });
+
+      document.getElementById('retakeQuizBtn').addEventListener('click', () => {
+        state.stepIndex = 0;
+        saveState();
+        renderQuizStep();
+        showSection('quizSection');
+      });
+
+      document.getElementById('switchArchetypeBtn').addEventListener('click', () => showSection('rosterSection'));
+
+      // Slicer modal events
+      document.getElementById('openSlicerModalBtn').addEventListener('click', () => {
+        const modal = document.getElementById('slicerModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('closeSlicerModalBtn').addEventListener('click', () => {
+        const modal = document.getElementById('slicerModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('rosterFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        slicerImg = new Image();
+        slicerImg.onload = () => {
+          URL.revokeObjectURL(url);
+          runSlicerPreview();
+        };
+        slicerImg.src = url;
+      });
+      ['slicerTopPct', 'slicerRowGap', 'slicerCropH'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => {
+          document.getElementById('topPctVal').textContent = document.getElementById('slicerTopPct').value;
+          document.getElementById('rowGapVal').textContent = document.getElementById('slicerRowGap').value;
+          document.getElementById('cropHVal').textContent = document.getElementById('slicerCropH').value;
+          runSlicerPreview();
+        });
+      });
+      document.getElementById('applySlicedSessionBtn').addEventListener('click', () => {
+        sessionAvatarDataUrls = { ...slicerCrops };
+        renderHeroShowcase();
+        renderRoster();
+        if (state.result) renderResults();
+        showToast('Applied 25 sliced portraits to this session.');
+      });
+      document.getElementById('exportSlicedPngsBtn').addEventListener('click', async () => {
+        for (const arch of ARCHETYPES) {
+          const dataUrl = slicerCrops[arch.id];
+          if (!dataUrl) continue;
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `${arch.id}.png`;
+          a.click();
+          await new Promise((r) => setTimeout(r, 90));
+        }
+        const blob = new Blob([JSON.stringify(AVATAR_MAPPING, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'avatar-mapping.json';
+        a.click();
+        showToast('Exported 25 PNGs and avatar-mapping.json.');
+      });
+      document.getElementById('clearSlicedSessionBtn').addEventListener('click', () => {
+        sessionAvatarDataUrls = {};
+        renderHeroShowcase();
+        renderRoster();
+        if (state.result) renderResults();
+        showToast('Reset to ./assets/player-dna/avatars/ paths.');
+      });
+
+      // Stats consent & handoff contract
+      document.getElementById('statsConsentCheckbox').addEventListener('change', (e) => {
+        state.statsConsent = e.target.checked;
+        saveState();
+        showToast(state.statsConsent ? 'Stats handoff consent saved.' : 'Stats handoff consent cleared.');
+      });
+
+      document.getElementById('copyStatsContractBtn').addEventListener('click', () => {
+        const primary = ARCHETYPES.find((a) => a.id === (state.result && state.result.primaryId)) || ARCHETYPES[0];
+        const contract = {
+          interface: 'StatsDnaBridgeInterface',
+          targetUrl: 'https://stats.chips.gg/',
+          explicitConsent: state.statsConsent,
+          payload: state.statsConsent
+            ? { primaryArchetypeId: primary.id, secondaryArchetypeId: state.result?.secondaryId || null }
+            : null,
+          note: 'Placeholder contract only; no live API endpoint or wagering data.',
+        };
+        copyTextFallback(JSON.stringify(contract, null, 2), 'Stats handoff contract copied.');
+      });
+
+      // Share modal
+      document.getElementById('openShareCardBtn').addEventListener('click', () => {
+        drawShareCardCanvas();
+        const modal = document.getElementById('shareModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      document.getElementById('closeShareModalBtn').addEventListener('click', () => {
+        const modal = document.getElementById('shareModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      document.getElementById('downloadCardBtn').addEventListener('click', () => {
+        const canvas = document.getElementById('shareCardCanvas');
+        const link = document.createElement('a');
+        const primaryId = state.result?.primaryId || 'high-roller';
+        link.download = `chips-player-dna-${primaryId}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Player DNA card downloaded.');
+      });
+
+      document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+        const primaryId = state.result?.primaryId || 'high-roller';
+        const secondaryId = state.result?.secondaryId || 'strategist';
+        copyTextFallback(buildShareUrl(primaryId, secondaryId), 'Share link copied.');
+      });
+
+      document.getElementById('nativeShareBtn').addEventListener('click', async () => {
+        const primary = ARCHETYPES.find((a) => a.id === (state.result?.primaryId || 'high-roller')) || ARCHETYPES[0];
+        const secondaryId = state.result?.secondaryId || 'strategist';
+        const url = buildShareUrl(primary.id, secondaryId);
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: 'Chips.gg Player DNA',
+              text: `My Player DNA is ${primary.name} ${primary.hashtag}`,
+              url,
+            });
+            showToast('Shared via system sheet.');
+          } catch (err) {
+            showToast('Share cancelled.');
+          }
+        } else {
+          copyTextFallback(url, 'Native share unavailable; link copied.');
+        }
+      });
+
+      // Developer / Config drawer
+      document.getElementById('openConfigDrawerBtn').addEventListener('click', () => {
+        const drawer = document.getElementById('configDrawer');
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+      });
+
+      document.getElementById('closeConfigDrawerBtn').addEventListener('click', () => {
+        const drawer = document.getElementById('configDrawer');
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+      });
+
+      document.getElementById('tabTableViewBtn').addEventListener('click', () => {
+        document.getElementById('mappingTableWrap').classList.remove('hidden');
+        document.getElementById('mappingJsonWrap').classList.add('hidden');
+      });
+
+      document.getElementById('tabJsonViewBtn').addEventListener('click', () => {
+        document.getElementById('mappingTableWrap').classList.add('hidden');
+        document.getElementById('mappingJsonWrap').classList.remove('hidden');
+      });
+
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        copyTextFallback(JSON.stringify(AVATAR_MAPPING, null, 2), 'avatar-mapping.json copied.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderHeroShowcase();
+      renderQuizStep();
+      renderRoster();
+      renderConfigDrawer();
+      bindEvents();
+
+      const params = new URLSearchParams(window.location.search);
+      const sharedDna = params.get('dna');
+      if (sharedDna && ARCHETYPES.some((a) => a.id === sharedDna)) {
+        const sharedSec = params.get('sec');
+        const validSec = sharedSec && ARCHETYPES.some((a) => a.id === sharedSec) && sharedSec !== sharedDna ? sharedSec : 'strategist';
+        if (!state.result) computeAndStoreResult();
+        renderResults(sharedDna);
+        updateShareLinks(
+          ARCHETYPES.find((a) => a.id === sharedDna),
+          ARCHETYPES.find((a) => a.id === validSec)
+        );
+        showSection('resultsSection');
+      }
+    });
   </script>
 </body>
 </html>
