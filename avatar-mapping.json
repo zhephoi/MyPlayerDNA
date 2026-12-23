@@ -1,0 +1,152 @@
+[
+  {
+    "id": "high-roller",
+    "avatar": "high-roller",
+    "png": "/assets/player-dna/avatars/high-roller.png",
+    "webp": "/assets/player-dna/avatars/high-roller.webp"
+  },
+  {
+    "id": "strategist",
+    "avatar": "strategist",
+    "png": "/assets/player-dna/avatars/strategist.png",
+    "webp": "/assets/player-dna/avatars/strategist.webp"
+  },
+  {
+    "id": "risk-taker",
+    "avatar": "risk-taker",
+    "png": "/assets/player-dna/avatars/risk-taker.png",
+    "webp": "/assets/player-dna/avatars/risk-taker.webp"
+  },
+  {
+    "id": "casual-enjoyer",
+    "avatar": "casual-enjoyer",
+    "png": "/assets/player-dna/avatars/casual-enjoyer.png",
+    "webp": "/assets/player-dna/avatars/casual-enjoyer.webp"
+  },
+  {
+    "id": "social-player",
+    "avatar": "social-player",
+    "png": "/assets/player-dna/avatars/social-player.png",
+    "webp": "/assets/player-dna/avatars/social-player.webp"
+  },
+  {
+    "id": "reward-seeker",
+    "avatar": "reward-seeker",
+    "png": "/assets/player-dna/avatars/reward-seeker.png",
+    "webp": "/assets/player-dna/avatars/reward-seeker.webp"
+  },
+  {
+    "id": "chaser",
+    "avatar": "chaser",
+    "png": "/assets/player-dna/avatars/chaser.png",
+    "webp": "/assets/player-dna/avatars/chaser.webp"
+  },
+  {
+    "id": "adventurer",
+    "avatar": "adventurer",
+    "png": "/assets/player-dna/avatars/adventurer.png",
+    "webp": "/assets/player-dna/avatars/adventurer.webp"
+  },
+  {
+    "id": "analyst",
+    "avatar": "analyst",
+    "png": "/assets/player-dna/avatars/analyst.png",
+    "webp": "/assets/player-dna/avatars/analyst.webp"
+  },
+  {
+    "id": "dreamer",
+    "avatar": "dreamer",
+    "png": "/assets/player-dna/avatars/dreamer.png",
+    "webp": "/assets/player-dna/avatars/dreamer.webp"
+  },
+  {
+    "id": "joker",
+    "avatar": "joker",
+    "png": "/assets/player-dna/avatars/joker.png",
+    "webp": "/assets/player-dna/avatars/joker.webp"
+  },
+  {
+    "id": "comeback-kid",
+    "avatar": "comeback-kid",
+    "png": "/assets/player-dna/avatars/comeback-kid.png",
+    "webp": "/assets/player-dna/avatars/comeback-kid.webp"
+  },
+  {
+    "id": "minimalist",
+    "avatar": "minimalist",
+    "png": "/assets/player-dna/avatars/minimalist.png",
+    "webp": "/assets/player-dna/avatars/minimalist.webp"
+  },
+  {
+    "id": "maximizer",
+    "avatar": "maximizer",
+    "png": "/assets/player-dna/avatars/maximizer.png",
+    "webp": "/assets/player-dna/avatars/maximizer.webp"
+  },
+  {
+    "id": "loyalist",
+    "avatar": "loyalist",
+    "png": "/assets/player-dna/avatars/loyalist.png",
+    "webp": "/assets/player-dna/avatars/loyalist.webp"
+  },
+  {
+    "id": "degen",
+    "avatar": "degen",
+    "png": "/assets/player-dna/avatars/degen.png",
+    "webp": "/assets/player-dna/avatars/degen.webp"
+  },
+  {
+    "id": "vip",
+    "avatar": "vip",
+    "png": "/assets/player-dna/avatars/vip.png",
+    "webp": "/assets/player-dna/avatars/vip.webp"
+  },
+  {
+    "id": "gamer",
+    "avatar": "gamer",
+    "png": "/assets/player-dna/avatars/gamer.png",
+    "webp": "/assets/player-dna/avatars/gamer.webp"
+  },
+  {
+    "id": "collector",
+    "avatar": "collector",
+    "png": "/assets/player-dna/avatars/collector.png",
+    "webp": "/assets/player-dna/avatars/collector.webp"
+  },
+  {
+    "id": "explorer",
+    "avatar": "explorer",
+    "png": "/assets/player-dna/avatars/explorer.png",
+    "webp": "/assets/player-dna/avatars/explorer.webp"
+  },
+  {
+    "id": "socialite",
+    "avatar": "socialite",
+    "png": "/assets/player-dna/avatars/socialite.png",
+    "webp": "/assets/player-dna/avatars/socialite.webp"
+  },
+  {
+    "id": "purist",
+    "avatar": "purist",
+    "png": "/assets/player-dna/avatars/purist.png",
+    "webp": "/assets/player-dna/avatars/purist.webp"
+  },
+  {
+    "id": "optimist",
+    "avatar": "optimist",
+    "png": "/assets/player-dna/avatars/optimist.png",
+    "webp": "/assets/player-dna/avatars/optimist.webp"
+  },
+  {
+    "id": "survivor",
+    "avatar": "survivor",
+    "png": "/assets/player-dna/avatars/survivor.png",
+    "webp": "/assets/player-dna/avatars/survivor.webp"
+  },
+  {
+    "id": "legend",
+    "avatar": "legend",
+    "png": "/assets/player-dna/avatars/legend.png",
+    "webp": "/assets/player-dna/avatars/legend.webp"
+  }
+]
